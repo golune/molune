@@ -1,6 +1,13 @@
-# Molune
+# About Molune
 
 Molune is an MIT-licensed fork of Yazi with a two-pane terminal layout. Places are on the left, with a clickable breadcrumb toolbar above the icon grid. Hidden files are visible by default. Run it from this checkout with `cargo run -p yazi-fm --bin molune`. Set `EDITOR=nvim` to open text files in Neovim from standalone Molune.
+
+## Previews
+
+![First preview.](molune-preview1.png)
+![Second preview.](molune-preview2.png)
+
+# Molune
 
 | Shortcut | Action |
 | --- | --- |
