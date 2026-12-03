@@ -236,7 +236,7 @@ function M:context_menu(job, folder)
 	if x and y then
 		pos[1], pos.x, pos.y = "top-left", x, y
 	end
-	local choice = ya.pick { title = title, items = labels, pos = pos }
+	local choice = ya.pick { title = title, items = labels, pos = pos, dismiss_on_outside_click = true }
 	if choice then
 		local action = actions[choice]
 		if action[2] == "replace" then

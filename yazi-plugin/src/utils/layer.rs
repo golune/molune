@@ -23,6 +23,7 @@ impl Utils {
 				title: options.raw_get("title")?,
 				items: options.raw_get("items")?,
 				position: options.raw_get("pos")?,
+				dismiss_on_outside_click: options.raw_get("dismiss_on_outside_click")?,
 			}).await;
 			Ok(choice.map(|i| i + 1))
 		})

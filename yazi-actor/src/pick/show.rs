@@ -20,6 +20,7 @@ impl Actor for Show {
 		pick.title = form.cfg.title;
 		pick.items = form.cfg.items;
 		pick.position = form.cfg.position;
+		pick.dismiss_on_outside_click = form.cfg.dismiss_on_outside_click;
 
 		pick.callback = Some(form.tx);
 		pick.visible = true;

@@ -7,6 +7,7 @@ pub struct Pick {
 	pub title:    String,
 	pub items:    Vec<String>,
 	pub position: Position,
+	pub dismiss_on_outside_click: bool,
 
 	pub offset:   usize,
 	pub cursor:   usize,

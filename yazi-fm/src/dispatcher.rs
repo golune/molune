@@ -93,6 +93,11 @@ impl<'a> Dispatcher<'a> {
 						}
 					}
 				}
+				MouseEventKind::Down(MouseButton::Left)
+					if cx.pick.dismiss_on_outside_click && !area.contains(position) =>
+				{
+					act!(pick:close, cx)?;
+				}
 				MouseEventKind::ScrollUp if area.contains(position) => {
 					act!(pick:arrow, cx, -1isize)?;
 				}
