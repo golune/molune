@@ -26,33 +26,9 @@ Examples of unacceptable behavior include:
 - Posting things unrelated to the topic being discussed
 - Other conduct that could reasonably be considered inappropriate in a professional setting
 
-## Enforcement
-
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported here: https://discord.com/users/638378964804698112
-All reporters are guaranteed privacy, and your reports will always be kept private and secure.
-
-All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate.
-The following is a list of consequences that you may face if you are found to be breaking the terms of the CoC.
-
-### 1. Correction
-
-A private warning with an explanation as to why the behavior was not appropriate.
-
-### 2. Warning
-
-A private or public warning with consequences for continued behavior.
-
-### 3. Temporary Ban
-
-A temporary ban from any sort of interaction or public communication with the community for a specified period of time.
-
-### 4. Permanent Ban
-
-A permanent ban from any sort of public interaction within the community.
-
 ## Scope
 
-This Code of Conduct applies within all community spaces, and also applies when an individual is officially representing the
+This Code of Conduct applies when an individual is officially representing the
 community in public spaces. Examples of representing our community include using an official e-mail address, posting via an official
 social media account, or acting as an appointed representative at an online or offline event.
 
