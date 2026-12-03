@@ -1,35 +1,79 @@
 <div align="center">
-  
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/molune-splash.png">
-  <img src="docs/logo-light.png" alt="A terminal file manager with a familiar desktop layout and a keyboard-first workflow." width="360">
+  <img src="docs/logo-light.png" alt="Molune" width="420">
 </picture>
-  
-[![Latest release](https://img.shields.io/github/v/release/golune/molune?sort=semver&style=flat)](https://github.com/golune/molune/releases/latest)
-[![License: MIT](https://img.shields.io/static/v1?label=license&message=MIT&style=flat)](LICENSE)
+
+# Molune
+
+**Terminal-native. Graphically intuitive. Intentionally self-ricing.**
+
+A lightweight file manager combining Yazi-inspired workflows with the familiarity of Dolphin.
+
+Your terminal. Your colours. Your aesthetic.
+
+[![Release](https://img.shields.io/github/v/release/golune/molune?sort=semver&style=flat-square&color=8C5862)](https://github.com/golune/molune/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8C5862?style=flat-square)](LICENSE)
+![Rust](https://img.shields.io/badge/language-Rust-8C5862?style=flat-square)
+![Beta](https://img.shields.io/badge/status-beta-8C5862?style=flat-square)
+
+[Features](#features) · [Installation](#installation) · [Performance](#performance) · [Documentation](#documentation)
 
 </div>
 
-<details>
-<summary>Current aesthetic status</summary>
+![Molune file manager](molune-preview2.png)
 
-![Molune splash screen preview](molune-preview1.png)
-![Molune file-manager preview](molune-preview2.png)
+<details>
+<summary>Splash screen preview</summary>
+
+![Molune splash screen](molune-preview1.png)
 
 </details>
 
-## About
+## A different approach to file management
 
-Molune is an MIT-licensed fork of [Yazi](https://github.com/sxyazi/yazi). A Places sidebar, clickable breadcrumbs, and an icon grid put common file operations within reach of the mouse. Arrow keys and configurable shortcuts cover the same workflows, and the interface follows your terminal palette. Hidden files are visible by default.
+Molune bridges terminal-first and desktop-first file management. Navigate with your keyboard, your mouse, or both. Its icon grid, clickable breadcrumbs and Places sidebar provide a familiar layout without imposing a separate colour scheme on your desktop.
 
-The project includes two executables.
+Built upon [Yazi](https://github.com/sxyazi/yazi), Molune is an MIT-licensed fork with a distinct interface and workflow. Hidden files are visible by default.
+
+## Features
+
+| Interface | File operations |
+| --- | --- |
+| Icon grid, list and detailed views | Copy, cut, paste and staged moves |
+| Clickable breadcrumbs and pinned folders | Trash and restoration |
+| Mouse, keyboard and trackpad navigation | Clipboard image saving |
+| Terminal palette inheritance | AES-256 encrypted ZIP archives |
+| Configurable shortcuts and folder rules | SHA-256 and SHA-512 checksums |
+| Animated splash and optional previews | Background tasks and retryable copies |
+
+**Beyond local files:** removable volumes through UDisks2, saved SFTP connections with host-key verification, Neovim and LazyVim integration, Lua plugins and an optional Argon2id-backed interface lock.
 
 | Command | Purpose |
 | --- | --- |
-| `molune` | Browse, preview, organize, and transfer files. |
-| `mo` | Manage plugins, inspect the environment, and send commands to running Molune instances. |
+| `molune` | Browse, preview, organize and transfer files. |
+| `mo` | Manage plugins, inspect the environment and send commands to running Molune instances. |
+
+## Performance
+
+**Polish and performance are not mutually exclusive.**
+
+Molune uses the system allocator by default, bounded cached directory listings and task logs, and activity-driven progress updates. Preview work is skipped when the preview pane is closed unless explicitly enabled.
+
+| Debug-build measurement | Settled RSS |
+| --- | ---: |
+| Effectively uncapped history | ~103 MiB |
+| Default history limit | ~93 MiB |
+| Further optimization | ~84 MiB |
+
+The original debug comparison covered 13 directories containing 65,000 files. The later optimized measurement is reported separately; identical test conditions have not been established here.
+
+For comparisons, record the build profile, terminal size and image protocol, directory contents and preview settings. Compare debug and release measurements separately.
 
 ## Installation
+
+Precompiled binaries are available from the [latest release](https://github.com/golune/molune/releases/latest). Review the release notes and installation script before running them.
 
 ### Source
 
@@ -69,6 +113,11 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | `fzf` | Optional fuzzy ranking for Shift+F, plus interactive fuzzy navigation. |
 | `fd`, `ripgrep`, `zoxide` | Recursive filename search, content search, and recent folders. |
 | FFmpeg, Poppler, ImageMagick | Additional preview formats. |
+
+## Documentation
+
+<details>
+<summary><b>Everyday use and shortcuts</b></summary>
 
 ## Everyday use
 
@@ -158,6 +207,11 @@ user = "alex"
 
 Molune can use your SSH agent. It checks a configured host-key fingerprint or your OpenSSH `known_hosts` file. Verify the host key through a trusted channel before saving it. Open Network, choose the connection, and use the same copy/paste and task UI as for local files. A remote directory such as `sftp://workbench//srv/shared` can also be added to `pinned_folders`. SFTP is the first supported network workflow in Places. SMB discovery and a peer-to-peer sharing service are outside the current feature set.
 
+</details>
+
+<details>
+<summary><b>Configuration and optional session lock</b></summary>
+
 ## Configuration
 
 Molune reads `molune.toml` from `$XDG_CONFIG_HOME/molune` (usually `~/.config/molune`) on Unix and from `%APPDATA%\molune\config` on Windows. Set `MOLUNE_CONFIG_HOME` to an absolute path to use a different directory. Keep `keymap.toml`, `theme.toml`, `vfs.toml`, and `init.lua` there as well.
@@ -219,6 +273,11 @@ Press **F12** from the file pane to lock the session. Type the password and pres
 
 The lock protects the Molune interface during casual access. Use your operating-system screen lock for system-wide protection. Files, other terminals, and existing terminal scrollback remain accessible outside Molune.
 
+</details>
+
+<details>
+<summary><b>Neovim and LazyVim integration</b></summary>
+
 ## Neovim and LazyVim
 
 Run the installer from the checkout.
@@ -234,6 +293,8 @@ It builds the release binaries and installs a user-local adapter based on [yazi.
 - Inside Neovim, **Enter** opens a folder or returns a file. Select several files with **Space** and use **Enter** to return the selection.
 - Run `:checkhealth molune` to check the installation. The adapter and upstream `:Yazi` can coexist. Set `EDITOR=nvim` to open text files from the standalone app.
 
+</details>
+
 ## Project status
 
 **Beta.** Molune is intended for daily local file management and editor workflows. Device handling and SFTP in Places are newer features and benefit from testing on different desktops, filesystems, and servers.
@@ -246,11 +307,6 @@ It builds the release binaries and installs a user-local adapter based on [yazi.
 | Network | Saved SFTP connections and explicit copies with host-key verification. |
 | Packaging | Source installation, Arch recipe, Nix flake, and release packaging assets. |
 | Performance | System allocator by default, a small splash asset, bounded cached listings and task logs, and progress updates driven by task activity. |
-
-In one debug run through 13 directories with 65,000 files, the default history limit lowered settled RSS from about 103 MiB to 93 MiB compared with an effectively uncapped history.
-After some optimization, this ~103 MiB stat dropped to ~84 MiB.
-
-For performance comparisons, record the build profile, terminal size and image protocol, directory contents, and whether previews are enabled. Debug and release measurements should be compared separately.
 
 ## About the project and contact
 
