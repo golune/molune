@@ -218,8 +218,13 @@ It installs a user-local adapter based on [yazi.nvim](https://github.com/mikavil
 | Performance | System allocator by default, a small splash asset, bounded cached listings and task logs, and progress updates driven by task activity. |
 
 In one debug run through 13 directories with 65,000 files, the default history limit lowered settled RSS from about 103 MiB to 93 MiB compared with an effectively uncapped history.
+After some optimization, this 103 MiB stat dropped to 83 MiB.
 
 For performance comparisons, record the build profile, terminal size and image protocol, directory contents, and whether previews are enabled. Debug and release measurements should be compared separately.
+
+You may contact me at [wizard@cuck.stream](mailto:wizard@cuck.stream) for performance suggestions, security inquiries, etc.
+FYI, this is extremely vibe-coded. Yazi provided the foundation, ChatGPT employed the changes. Those changes make $3 a year.
+This project was mainly created in order to bridge the gap between terminal-first workflows and desktop-first workflows. I love terminal file-managers, but I personally cannot find myself getting accustomed to using Yazi, despite how amazing it is. This is for a niche audience, not necessarily for everyone.
 
 ## License
 
