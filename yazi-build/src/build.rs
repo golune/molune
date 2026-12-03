@@ -28,7 +28,7 @@ impl Build {
 			cmd.arg("--target").arg(&self.target);
 		}
 
-		run(&mut cmd).context("failed to build Yazi")
+		run(&mut cmd).context("failed to build Molune")
 	}
 
 	pub(super) fn profile(&self) -> &'static str {

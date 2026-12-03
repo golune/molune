@@ -49,6 +49,11 @@ local hovered = ya.sync(function()
 	return file and tostring(file.url)
 end)
 
+local context = ya.sync(function()
+	local file = cx.tab.current.hovered
+	return file and ui.printable(file.name), cx.tab.current.cwd.spec.scheme == "trash", #cx.tab.selected
+end)
+
 local begin_move = ya.sync(function(state, prompt)
 	if state.moving then
 		return
@@ -117,6 +122,8 @@ function M:entry(job)
 		end
 	elseif action == "move-to" or action == "move-path" then
 		self:move_to(action == "move-path")
+	elseif action == "context" or action == "context-folder" then
+		self:context_menu(action == "context-folder")
 	elseif action == "view" then
 		local modes = { "grid", "none", "details", "size", "mtime", "permissions" }
 		local choice = ya.pick {
@@ -126,6 +133,24 @@ function M:entry(job)
 		}
 		if choice then
 			ya.emit("linemode", { modes[choice], scope = job.scope })
+		end
+	elseif action == "sort" then
+		local choices = {
+			{ "Name · A–Z", "alphabetical", false },
+			{ "Name · Z–A", "alphabetical", true },
+			{ "Name · natural numbers", "natural", false },
+			{ "Modified · newest first", "mtime", true },
+			{ "Modified · oldest first", "mtime", false },
+			{ "Size · largest first", "size", true },
+			{ "File extension", "extension", false },
+		}
+		local labels = {}
+		for i, choice in ipairs(choices) do
+			labels[i] = choice[1]
+		end
+		local choice = ya.pick { title = "Sort files", items = labels, pos = { "center", w = 42, h = #labels + 2 } }
+		if choice then
+			ya.emit("sort", { choices[choice][2], reverse = choices[choice][3], scope = job.scope })
 		end
 	elseif action == "pin-next" or action == "pin-prev" then
 		self:cycle(job.scope, action == "pin-next" and 1 or -1)
@@ -141,6 +166,53 @@ function M:entry(job)
 		end
 	elseif action == "zip" or action == "zip-password" then
 		self:zip(job.scope, action == "zip-password")
+	end
+end
+
+function M:context_menu(folder)
+	local name, trash, count = context()
+	local title = "Folder actions"
+	local actions
+	if folder or not name then
+		actions = {
+			{ "New file or folder", "create" },
+			{ "Paste", "plugin", { "molune", "paste" } },
+			{ "Paste image from clipboard", "plugin", { "molune", "paste-image" } },
+			{ "Change view", "plugin", { "molune", "view" } },
+			{ "Sort files", "plugin", { "molune", "sort" } },
+			{ "Toggle hidden files", "hidden", { "toggle" } },
+			{ "Restore from Trash…", "plugin", { "trash" } },
+		}
+	else
+		title = count > 1 and string.format("%d selected items", count) or name
+		if trash then
+			actions = {
+				{ "Restore to original location", "plugin", { "trash", "restore" } },
+				{ "Inspect", "spot" },
+				{ "Delete permanently", "remove", { permanently = true } },
+			}
+		else
+			actions = {
+				{ "Open", "plugin", { "molune", "activate" } },
+				{ "Rename", "rename", { cursor = "before_ext" } },
+				{ "Copy", "yank" },
+				{ "Cut", "yank", { cut = true } },
+				{ "Move to path…", "plugin", { "molune", "move-path" } },
+				{ "Copy path", "copy", { "path" } },
+				{ "Inspect", "spot" },
+				{ "Move to Trash", "remove" },
+			}
+		end
+	end
+
+	local labels = {}
+	for i, action in ipairs(actions) do
+		labels[i] = action[1]
+	end
+	local choice = ya.pick { title = title, items = labels, pos = { "center", w = 46, h = #labels + 2 } }
+	if choice then
+		local action = actions[choice]
+		ya.emit(action[2], action[3] or {})
 	end
 end
 

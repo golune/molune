@@ -36,7 +36,8 @@ function Places:new(area, tab)
 		end
 	end
 
-	local offset = math.max(0, index - math.max(0, area.h - 1))
+	local pinned_rows = math.max(0, area.h - 2)
+	local offset = math.max(0, index - pinned_rows)
 	return setmetatable({ _area = area, _urls = urls, _project = project, _index = index, _offset = offset }, { __index = self })
 end
 
@@ -49,7 +50,7 @@ function Places:redraw()
 	end
 
 	local lines = { ui.Line(ui.Span(" Places"):style(th.mgr.cwd):bold(false)) }
-	for row = 1, area.h - 1 do
+	for row = 1, area.h - 2 do
 		local i = row + self._offset
 		local pinned = self._urls[i]
 		if not pinned then
@@ -64,12 +65,21 @@ function Places:redraw()
 		local line = ui.Line(ui.truncate(label, { max = area.w }))
 		lines[#lines + 1] = active and line:style(th.indicator.current) or line
 	end
-	return { ui.Text(lines):area(area) }
+	local elements = { ui.Text(lines):area(area) }
+	if area.h >= 2 then
+		local trash = ui.Line(ui.truncate("   󰩹 Trash", { max = area.w }))
+		elements[#elements + 1] = trash:area(area { y = area.y + area.h - 1, h = 1 })
+	end
+	return elements
 end
 
 function Places:click(event, up)
 	if up or not event.is_left or event.y == self._area.y then
 		return
+	end
+
+	if event.y == self._area.y + self._area.h - 1 then
+		return ya.emit("plugin", { "trash" })
 	end
 
 	local path = self._urls[event.y - self._area.y + self._offset]

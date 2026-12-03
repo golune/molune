@@ -69,7 +69,7 @@ impl App {
 			if !image.is_empty() && image != logo_area && EMULATOR.probe.pending().is_none() {
 				logo_area = image;
 				if let Ok(mut logo) = tempfile::NamedTempFile::with_suffix(".png") {
-					if logo.write_all(include_bytes!("../../../assets/molune.png")).is_ok() {
+					if logo.write_all(include_bytes!("../../../assets/molune-splash.png")).is_ok() {
 						_ = ADAPTOR.splash_show(logo.path(), image).await;
 					}
 				}

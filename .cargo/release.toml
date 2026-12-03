@@ -1,3 +1,4 @@
+# Packaging flags for the molune and mo executables.
 [unstable]
 trim-paths = true
 

@@ -1,4 +1,4 @@
-_ya_bash_words() {
+_mo_bash_words() {
 	local LC_ALL=C
 	local line=${COMP_LINE:0:COMP_POINT} word= quote= char
 	local started=0 i start=$((COMP_POINT - ${#1}))
@@ -50,12 +50,12 @@ _ya_bash_words() {
 	words+=("$word")
 }
 
-_ya() {
+_mo() {
 	local -a words
 	local prefix quoting cand char
 
 	COMPREPLY=()
-	_ya_bash_words "$2" || return 0
+	_mo_bash_words "$2" || return 0
 	compopt +o nospace 2>/dev/null || :
 
 	while IFS= read -r -d '' cand; do
@@ -76,9 +76,9 @@ _ya() {
 		esac
 		COMPREPLY+=("$cand")
 	done < <(
-		ya cmp bash -- "${words[@]}"
+		mo cmp bash -- "${words[@]}"
 	)
 }
 
-complete -o nospace -o bashdefault -o default -o nosort -F _ya ya 2>/dev/null ||
-	complete -o nospace -o bashdefault -o default -F _ya ya
+complete -o nospace -o bashdefault -o default -o nosort -F _mo mo 2>/dev/null ||
+	complete -o nospace -o bashdefault -o default -F _mo mo

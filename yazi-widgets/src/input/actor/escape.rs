@@ -12,6 +12,7 @@ impl Input {
 				snap.op = InputOp::None;
 			}
 			InputMode::Insert => {
+				snap.op = InputOp::None;
 				snap.mode = InputMode::Normal;
 				act!(r#move, self, -1)?;
 			}

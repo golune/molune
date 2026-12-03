@@ -1,4 +1,4 @@
-Register-ArgumentCompleter -Native -CommandName ya -ScriptBlock {
+Register-ArgumentCompleter -Native -CommandName mo -ScriptBlock {
 	param($wordToComplete, $commandAst, $cursorPosition)
 
 	$words = @(
@@ -9,7 +9,7 @@ Register-ArgumentCompleter -Native -CommandName ya -ScriptBlock {
 		if ($wordToComplete -eq '') { '' }
 	)
 
-	foreach ($cand in (& ya cmp powershell -- @words)) {
+	foreach ($cand in (& mo cmp powershell -- @words)) {
 		$cand, $help = $cand.Split("`t", 2)
 		if (-not $help) { $help = $cand }
 		$text = "'" + $cand.Replace("'", "''") + "'"

@@ -33,7 +33,7 @@ function M.copy_uri_list(list)
 	end
 end
 
-local image_mimes = { "image/png", "image/jpeg", "image/webp", "image/gif" }
+local image_mimes = { "image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/tiff" }
 
 function M.manager_mimes()
 	return { "text/uri-list", table.unpack(image_mimes) }
@@ -43,35 +43,74 @@ function M.receive_image(data)
 	for _, mime in ipairs(image_mimes) do
 		if data[mime] and #data[mime] > 0 then
 			local cwd, scope, bytes = Url(tostring(cx.tab.current.cwd)), rt.scope(), data[mime]
-			ya.async(function() M.save_image(cwd, scope, mime, bytes) end)
+			ya.async(function() M.save_image(cwd, scope, mime, bytes, true) end)
 			return
 		end
 	end
 end
 
 function M.paste_image(cwd, scope)
-	for _, mime in ipairs(image_mimes) do
-		local output
-		if os.getenv("WAYLAND_DISPLAY") then
-			output = Command("wl-paste"):arg({ "--no-newline", "--type", mime }):output()
-		end
-		if (not output or not output.status.success) and os.getenv("DISPLAY") then
-			output = Command("xclip"):arg({ "-selection", "clipboard", "-t", mime, "-o" }):output()
-		end
-		if output and output.status.success and #output.stdout > 0 then
-			return M.save_image(cwd, scope, mime, output.stdout)
+	local providers = {}
+	if os.getenv("WAYLAND_DISPLAY") then
+		providers[#providers + 1] = { "wl-paste", { "--list-types" }, { "--no-newline", "--type" } }
+	end
+	if os.getenv("DISPLAY") then
+		providers[#providers + 1] = { "xclip", { "-selection", "clipboard", "-o", "-t", "TARGETS" },
+			{ "-selection", "clipboard", "-o", "-t" } }
+	end
+
+	for _, provider in ipairs(providers) do
+		local listed = Command(provider[1]):arg(provider[2]):output()
+		if listed and listed.status.success then
+			local offered = {}
+			for mime in listed.stdout:gmatch("[^%s]+") do
+				offered[mime] = true
+			end
+			for _, mime in ipairs(image_mimes) do
+				if offered[mime] then
+					local args = { table.unpack(provider[3]) }
+					args[#args + 1] = mime
+					local output = Command(provider[1]):arg(args):output()
+					local bytes = output and output.status.success and output.stdout
+					if bytes and #bytes > 0 then
+						return M.save_image(cwd, scope, mime, bytes, true)
+					end
+				end
+			end
 		end
 	end
+
 	ya.notify {
 		title = "Paste image",
-		content = "No supported image found through wl-paste or xclip. Try the terminal paste shortcut.",
+		content = "No supported image found on the desktop clipboard. Terminal paste can also supply an image.",
 		level = "warn",
 		timeout = 4,
 	}
 end
 
-function M.save_image(cwd, scope, mime, data)
-	local name = os.date("Clipboard %Y-%m-%d %H-%M-%S.") .. M.mime_ext(mime)
+function M.save_image(cwd, scope, mime, data, prompt)
+	local ext = M.mime_ext(mime)
+	local name = os.date("Clipboard %Y-%m-%d %H-%M-%S.") .. ext
+	if prompt then
+		local event
+		name, event = ya.input {
+			title = "Filename for clipboard image",
+			value = "Pasted image." .. ext,
+			cursor = #"Pasted image",
+			select = true,
+			pos = { "center", w = 54 },
+		}
+		if event ~= 1 then
+			return
+		elseif name == "" or name == "." or name == ".." or name:find("[/\\%z]") or fs.safename(name) ~= name then
+			ya.notify { title = "Paste image", content = "Enter a filename without directory separators.",
+				level = "warn", timeout = 4 }
+			return
+		end
+		if not name:match("%.[^.]+$") then
+			name = name .. "." .. ext
+		end
+	end
 	local task = ya.task("custom", { pool = "plugin", scope = scope }):name("Paste " .. name):spawn()
 	if not task:acquire() then
 		return
@@ -79,8 +118,12 @@ function M.save_image(cwd, scope, mime, data)
 
 	local dest, ok, err
 	do
-		local file <close>, open_err = fs.unique_file(cwd:join(name))
+		local create = prompt and fs.create_file_new or fs.unique_file
+		local file <close>, open_err = create(cwd:join(name))
 		if not file then
+			if prompt then
+				ya.notify { title = "Could not save image", content = tostring(open_err), level = "error", timeout = 5 }
+			end
 			return task:fail(tostring(open_err))
 		end
 		dest = file.url
@@ -92,8 +135,14 @@ function M.save_image(cwd, scope, mime, data)
 
 	if ok then
 		task:succeed { dest }
+		if prompt then
+			ya.notify { title = "Image saved", content = ui.printable(tostring(dest)), level = "info", timeout = 4 }
+		end
 	else
 		fs.remove_file(dest)
+		if prompt then
+			ya.notify { title = "Could not save image", content = tostring(err), level = "error", timeout = 5 }
+		end
 		task:fail(tostring(err))
 	end
 end

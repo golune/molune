@@ -1,9 +1,9 @@
 name: molune
 base: core24
-adopt-info: yazi
-summary: Blazing fast terminal file manager written in Rust, based on async I/O.
+adopt-info: molune
+summary: Molune terminal file manager
 description: |
-  Yazi is a terminal file manager written in Rust, based on non-blocking async I/O.
+  Molune is a terminal file manager written in Rust, based on non-blocking async I/O.
   It aims to provide an efficient, user-friendly, and customizable file management experience.
 license: MIT
 grade: stable
@@ -18,13 +18,13 @@ apps:
     command: molune
     environment:
       PATH: $SNAP/bin:$SNAP/usr/bin:$PATH
-  ya:
-    command: ya
+  mo:
+    command: mo
     environment:
       PATH: $SNAP/bin:$SNAP/usr/bin:$PATH
 
 parts:
-  yazi:
+  molune:
     plugin: rust
     source: .
     stage-snaps:
@@ -119,7 +119,7 @@ parts:
       - -usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/libzvbi-chains.so.0.0.0
 
   # The Ubuntu `imagemagick` package does not ship a `magick` binary,
-  # which `yazi` looks for. Building the package oursleves yields the
+  # which Molune looks for. Building the package ourselves yields the
   # expected binary without much overhead, and works across platforms.
   magick:
     plugin: autotools
@@ -147,7 +147,7 @@ parts:
       - usr/lib/libMagickWand-7.Q16HDRI.so*
 
   cleanup:
-    after: [yazi, magick]
+    after: [molune, magick]
     plugin: nil
     build-packages:
       - patchelf

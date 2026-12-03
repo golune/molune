@@ -148,7 +148,12 @@ function Entity:click(event, up)
 	ya.emit("reveal", { self._file.url })
 	if ctrl then
 		ya.emit("toggle", {})
-	elseif event.is_right or double then
+	elseif event.is_right then
+		if not self._file:is_selected() then
+			ya.emit("escape", { select = true })
+		end
+		ya.emit("plugin", { "molune", "context" })
+	elseif double then
 		ya.emit("plugin", { "molune", "activate" })
 	else
 		ya.emit("escape", { select = true })

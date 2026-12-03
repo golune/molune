@@ -1,4 +1,6 @@
 {
+  description = "Molune terminal file manager and mo companion";
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
@@ -30,14 +32,14 @@
         };
 
         rev = self.shortRev or self.dirtyShortRev or "dirty";
-        date = self.lastModifiedDate or self.lastModified or "19700101";
+        date = self.lastModifiedDate or "19700101";
         version =
           (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version
           + "pre${builtins.substring 0 8 date}_${rev}";
       in
       {
         packages = {
-          yazi-unwrapped = pkgs.callPackage ./nix/yazi-unwrapped.nix {
+          molune-unwrapped = pkgs.callPackage ./nix/molune-unwrapped.nix {
             inherit
               version
               rev
@@ -45,16 +47,21 @@
               rustPlatform
               ;
           };
-          yazi = pkgs.callPackage ./nix/yazi.nix {
-            inherit (self.packages.${system}) yazi-unwrapped;
+          molune = pkgs.callPackage ./nix/molune.nix {
+            inherit (self.packages.${system}) molune-unwrapped;
           };
-          default = self.packages.${system}.yazi;
+          default = self.packages.${system}.molune;
+        };
+
+        apps.default = {
+          type = "app";
+          program = "${self.packages.${system}.molune}/bin/molune";
         };
 
         devShells = {
           default = pkgs.callPackage ./nix/shell.nix {
             inherit toolchain;
-            inherit (self.packages.${system}) yazi yazi-unwrapped;
+            inherit (self.packages.${system}) molune molune-unwrapped;
           };
         };
 
@@ -63,9 +70,9 @@
     )
     // {
       overlays = {
-        default = self.overlays.yazi;
-        yazi = _: prev: {
-          inherit (self.packages.${prev.stdenv.system}) yazi yazi-unwrapped;
+        default = self.overlays.molune;
+        molune = _: prev: {
+          inherit (self.packages.${prev.stdenv.system}) molune molune-unwrapped;
         };
       };
     };

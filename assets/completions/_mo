@@ -1,6 +1,6 @@
-#compdef ya
+#compdef mo
 
-_ya() {
+_mo() {
 	local -a args=("${(@Q)words}") dirs cands
 	local cand prefix="${compstate[quote]}${PREFIX}${compstate[quote]}"
 
@@ -8,7 +8,7 @@ _ya() {
 	PREFIX=
 
 	for cand in "${(@f)$(
-		ya cmp zsh --index "$((CURRENT - 1))" -- "${args[@]}" 2>/dev/null
+		mo cmp zsh --index "$((CURRENT - 1))" -- "${args[@]}" 2>/dev/null
 	)}"; do
 		case $cand in
 			'') ;;
@@ -30,8 +30,8 @@ _ya() {
 	return 0
 }
 
-if [[ $funcstack[1] == _ya ]]; then
-	_ya "$@"
+if [[ $funcstack[1] == _mo ]]; then
+	_mo "$@"
 else
-	compdef _ya ya
+	compdef _mo mo
 fi

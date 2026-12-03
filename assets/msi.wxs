@@ -1,11 +1,11 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-	<Package Name="Yazi" Manufacturer="sxyazi" Version="$(var.Version)" Scope="perMachine" UpgradeCode="BBD15E03-338D-4B0B-965E-648F874D04D2">
-		<MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Yazi is already installed." Schedule="afterInstallInitialize" />
+	<Package Name="Molune" Manufacturer="Molune contributors" Version="$(var.Version)" Scope="perMachine" UpgradeCode="0D9881B7-A73A-4570-9971-0FA8E7E5F39D">
+		<MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Molune is already installed." Schedule="afterInstallInitialize" />
 		<MediaTemplate EmbedCab="yes" />
 
 		<StandardDirectory Id="ProgramFiles64Folder">
-			<Directory Id="INSTALLFOLDER" Name="Yazi">
-				<Component Id="Yazi">
+			<Directory Id="INSTALLFOLDER" Name="Molune">
+				<Component Id="Molune">
 					<File Source="$(var.SourceDir)\molune.exe" KeyPath="yes" />
 					<Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="last" System="yes" />
 				</Component>

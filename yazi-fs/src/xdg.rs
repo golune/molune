@@ -1,12 +1,22 @@
-use std::{env, path::PathBuf, sync::LazyLock};
+use std::{env, path::PathBuf, sync::{LazyLock, OnceLock}};
 
 use yazi_shim::Uzers;
+
+static PROFILE: OnceLock<&str> = OnceLock::new();
 
 pub struct Xdg;
 
 impl Xdg {
+	pub fn init_profile(default: &'static str) {
+		PROFILE.set(default).expect("The XDG profile must be initialized once");
+	}
+
 	fn profile() -> &'static str {
-		if env::var_os("MOLUNE_PROFILE").is_some_and(|v| v == "1") { "molune" } else { "yazi" }
+		match env::var_os("MOLUNE_PROFILE").as_deref() {
+			Some(v) if v == "1" => "molune",
+			Some(v) if v == "0" => "yazi",
+			_ => PROFILE.get().copied().unwrap_or("yazi"),
+		}
 	}
 
 	pub(super) fn load() {

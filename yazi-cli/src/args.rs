@@ -8,7 +8,7 @@ use yazi_shared::id::Id;
 use crate::cmp::Cmp;
 
 #[derive(Parser)]
-#[command(name = "Ya", about, long_about = None)]
+#[command(name = "mo", about, long_about = None)]
 pub(super) struct Args {
 	#[command(subcommand)]
 	pub(super) command: Command,

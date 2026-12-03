@@ -21,11 +21,11 @@ impl Env {
 		writeln!(s, "Yazi\n{}", Self::molune_version())?;
 		writeln!(s, "    Backtrace: {:?}", env::var_os("RUST_BACKTRACE"))?;
 
-		writeln!(s, "\nYa\n{}", yazi_version::version_full())?;
+		writeln!(s, "\nMo\n{}", yazi_version::version_full())?;
 
 		writeln!(s, "Config")?;
 		writeln!(s, "    Init             : {}", Self::config_state("init.lua"))?;
-		writeln!(s, "    Yazi             : {}", Self::config_state("yazi.toml"))?;
+		writeln!(s, "    Molune           : {}", Self::config_state("yazi.toml"))?;
 		writeln!(s, "    Keymap           : {}", Self::config_state("keymap.toml"))?;
 		writeln!(s, "    Theme            : {}", Self::config_state("theme.toml"))?;
 		writeln!(s, "    VFS              : {}", Self::config_state("vfs.toml"))?;

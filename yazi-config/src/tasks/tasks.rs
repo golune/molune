@@ -14,5 +14,6 @@ pub struct Tasks {
 	pub image_alloc: u32,
 	pub image_bound: [u16; 2],
 
-	pub suppress_preload: bool,
+	pub suppress_preload:          bool,
+	pub preload_without_preview:   bool,
 }

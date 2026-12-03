@@ -2,7 +2,6 @@ name: Draft
 
 on:
   push:
-    branches: [main]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
@@ -61,8 +60,8 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: |
-            yazi-${{ matrix.target }}.zip
-            yazi-${{ matrix.target }}.deb
+            molune-${{ matrix.target }}.zip
+            molune-${{ matrix.target }}.deb
 
   build-windows:
     strategy:
@@ -96,7 +95,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
-          path: yazi-${{ matrix.target }}.zip
+          path: molune-${{ matrix.target }}.zip
 
   build-musl:
     runs-on: ubuntu-latest
@@ -125,8 +124,8 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: |
-            yazi-${{ matrix.target }}.zip
-            yazi-${{ matrix.target }}.deb
+            molune-${{ matrix.target }}.zip
+            molune-${{ matrix.target }}.deb
 
   build-snap:
     strategy:
@@ -152,13 +151,13 @@ jobs:
         run: snapcraft --verbose
 
       - name: Rename snap
-        run: mv yazi_*.snap yazi-${{ matrix.arch }}.snap
+        run: mv molune_*.snap molune-${{ matrix.arch }}.snap
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: snap-${{ matrix.arch }}
-          path: yazi-${{ matrix.arch }}.snap
+          path: molune-${{ matrix.arch }}.snap
 
   build-msi:
     needs: [build-windows]
@@ -184,16 +183,16 @@ jobs:
           dotnet tool install --global wix
           $version = ((cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'yazi-fm').version
 
-          Expand-Archive "yazi-${{ matrix.target }}.zip" -DestinationPath .
-          $source = (Resolve-Path "yazi-${{ matrix.target }}").Path
+          Expand-Archive "molune-${{ matrix.target }}.zip" -DestinationPath .
+          $source = (Resolve-Path "molune-${{ matrix.target }}").Path
 
-          wix build assets/msi.wxs -acceptEula wix7 -arch ${{ matrix.arch }} -d "SourceDir=$source" -d "Version=$version" -pdbtype none -o "yazi-${{ matrix.target }}.msi"
+          wix build assets/msi.wxs -acceptEula wix7 -arch ${{ matrix.arch }} -d "SourceDir=$source" -d "Version=$version" -pdbtype none -o "molune-${{ matrix.target }}.msi"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: msi-${{ matrix.target }}
-          path: yazi-${{ matrix.target }}.msi
+          path: molune-${{ matrix.target }}.msi
 
   snap:
     runs-on: ubuntu-latest
@@ -212,14 +211,14 @@ jobs:
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_TOKEN }}
         run: |
-          parallel 'snapcraft upload -v --release latest/candidate {}' ::: yazi-*.snap
+          parallel 'snapcraft upload -v --release latest/candidate {}' ::: molune-*.snap
 
       - name: Push snap to edge channel
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_TOKEN }}
         run: |
-          parallel 'snapcraft upload -v --release latest/edge {}' ::: yazi-*.snap
+          parallel 'snapcraft upload -v --release latest/edge {}' ::: molune-*.snap
 
   draft:
     if: startsWith(github.ref, 'refs/tags/')
@@ -237,10 +236,10 @@ jobs:
         with:
           draft: true
           files: |
-            yazi-*.zip
-            yazi-*.deb
-            yazi-*.snap
-            yazi-*.msi
+            molune-*.zip
+            molune-*.deb
+            molune-*.snap
+            molune-*.msi
           generate_release_notes: true
 
   nightly:
@@ -254,7 +253,7 @@ jobs:
           echo 'NIGHTLY_BODY<<EOF' >> $GITHUB_ENV
           echo "From commit: ${GITHUB_SHA:0:8}" >> $GITHUB_ENV
           echo "Generated on: $(date -u +"%Y-%m-%d %H:%M") UTC" >> $GITHUB_ENV
-          echo "Nightly changelog: https://github.com/sxyazi/yazi/blob/main/CHANGELOG.md#unreleased" >> $GITHUB_ENV
+          echo "Nightly changelog: https://github.com/golune/molune/blob/molune/CHANGELOG.md#unreleased" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
 
       - uses: actions/checkout@v7
@@ -274,17 +273,10 @@ jobs:
           tag_name: nightly
           prerelease: true
           files: |
-            yazi-*.zip
-            yazi-*.deb
-            yazi-*.snap
-            yazi-*.msi
+            molune-*.zip
+            molune-*.deb
+            molune-*.snap
+            molune-*.msi
           name: Nightly Build
           body: ${{ env.NIGHTLY_BODY }}
           target_commitish: ${{ github.sha }}
-
-      - name: Publish APT nightly
-        uses: peter-evans/repository-dispatch@v4
-        with:
-          token: ${{ secrets.BUILDS_TOKEN }}
-          repository: yazi-rs/builds
-          event-type: publish-apt

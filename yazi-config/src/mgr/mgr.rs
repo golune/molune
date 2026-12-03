@@ -14,9 +14,11 @@ use super::{MgrRatio, MouseEvents};
 pub struct Mgr {
 	pub ratio:          SyncCell<MgrRatio>,
 	pub pinned_folders: Vec<String>,
+	pub splash:         bool,
 
 	pub confirm_delete:    bool,
 	pub confirm_delete_in: BTreeMap<String, bool>,
+	pub folder_rules:      BTreeMap<String, FolderRule>,
 
 	// Sorting
 	pub sort_by:        SyncCell<SortBy>,
@@ -35,7 +37,21 @@ pub struct Mgr {
 	pub mouse_events: SyncCell<MouseEvents>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct FolderRule {
+	pub linemode:     Option<String>,
+	pub show_hidden:  Option<bool>,
+	pub sort_by:      Option<SortBy>,
+	pub sort_reverse: Option<bool>,
+}
+
 impl Mgr {
+	pub fn folder_rule(&self, url: &UrlBuf) -> Option<&FolderRule> {
+		self.folder_rules.iter().find_map(|(path, rule)| {
+			Self::folder_url(path).filter(|target| target == url).map(|_| rule)
+		})
+	}
+
 	pub fn folder_url(path: &str) -> Option<UrlBuf> {
 		let url = expand_url(UrlCow::try_from(path).ok()?);
 		let url = if url.is_regular() { local::try_absolute(url)? } else { url };

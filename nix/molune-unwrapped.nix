@@ -7,8 +7,6 @@
   stdenv,
 
   installShellFiles,
-  fetchFromGitHub,
-  rust-jemalloc-sys,
 
   pkg-config,
   oniguruma,
@@ -26,8 +24,8 @@ let
     ];
   };
 in
-rustPlatform.buildRustPackage (finalAttrs: {
-  pname = "yazi";
+rustPlatform.buildRustPackage {
+  pname = "molune";
   inherit version src;
 
   cargoLock = {
@@ -49,7 +47,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
   ];
 
   buildInputs = [
-    rust-jemalloc-sys
     oniguruma
   ];
 
@@ -65,10 +62,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
       --fish ./assets/completions/molune.fish \
       --zsh  ./assets/completions/_molune
 
-    installShellCompletion --cmd ya \
-      --bash ./assets/completions/ya.bash \
-      --fish ./assets/completions/ya.fish \
-      --zsh  ./assets/completions/_ya
+    installShellCompletion --cmd mo \
+      --bash ./assets/completions/mo.bash \
+      --fish ./assets/completions/mo.fish \
+      --zsh  ./assets/completions/_mo
 
     # Resize logo
     for RES in 16 24 32 48 64 128 256; do
@@ -77,26 +74,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
         -extent "$RES"x"$RES" $out/share/icons/hicolor/"$RES"x"$RES"/apps/molune.png
     done
 
-    installManPage ${finalAttrs.passthru.srcs.man_src}/yazi{.1,-config.5}
-
     mkdir -p $out/share/applications
-    install -m644 assets/yazi.desktop $out/share/applications/
+    install -m644 assets/molune.desktop $out/share/applications/
   '';
 
-  passthru.srcs = {
-    man_src = fetchFromGitHub {
-      name = "manpages"; # needed to ensure name is unique
-      owner = "yazi-rs";
-      repo = "manpages";
-      rev = "8950e968f4a1ad0b83d5836ec54a070855068dbf";
-      hash = "sha256-kEVXejDg4ChFoMNBvKlwdFEyUuTcY2VuK9j0PdafKus=";
-    };
-  };
-
   meta = {
-    description = "Blazing fast terminal file manager written in Rust, based on async I/O";
-    homepage = "https://github.com/sxyazi/yazi";
+    description = "Molune terminal file manager";
+    homepage = "https://github.com/golune/molune";
     license = lib.licenses.mit;
     mainProgram = "molune";
   };
-})
+}

@@ -170,30 +170,45 @@ local function match(job, rules)
 	return rules:match { file = job.file, mime = mime }(), mime
 end
 
+local selected = ya.sync(function()
+	local urls = {}
+	for _, file in ipairs(cx.tab.selected) do
+		if file.url.spec.scheme == "trash" then
+			urls[#urls + 1] = tostring(file.url)
+		end
+	end
+	local file = cx.tab.current.hovered
+	if #urls == 0 and file and file.url.spec.scheme == "trash" then
+		urls[1] = tostring(file.url)
+	end
+	return urls
+end)
+
+local function restore_urls(urls)
+	local changed, failed, first = false, 0, nil
+	for _, url in ipairs(urls) do
+		local ent, err = entry(Url(url))
+		if ent then
+			local ok, count, reason = restore(ent)
+			changed, failed, first = changed or ok, failed + count, first or reason
+		else
+			failed, first = failed + 1, first or err
+		end
+	end
+
+	if changed then
+		ya.emit("refresh", {})
+	end
+	if failed ~= 0 then
+		notify("restore", string.format("%d item(s) could not be restored: %s", failed, first))
+	elseif changed then
+		ya.notify { title = "Trash", content = string.format("Restored %d item(s).", #urls), level = "info", timeout = 4 }
+	end
+end
+
 function M:setup()
 	ps.sub_remote("trash-restore", function(args)
-		ya.async(function()
-			local ents, err = {}, nil
-			for i, arg in ipairs(args) do
-				ents[i], err = entry(Url(arg))
-				if not ents[i] then
-					return notify("restore", err)
-				end
-			end
-
-			local changed, failed, first = false, 0, nil
-			for _, ent in ipairs(ents) do
-				local a, b, c = restore(ent)
-				changed, failed, first = changed or a, failed + b, first or c
-			end
-
-			if changed then
-				ya.emit("refresh", {})
-			end
-			if failed ~= 0 then
-				notify("restore", string.format("%d item(s) could not be restored: %s", failed, first))
-			end
-		end)
+		ya.async(function() restore_urls(args) end)
 	end)
 
 	ps.sub_remote("trash-empty", function()
@@ -217,7 +232,15 @@ function M:setup()
 	end)
 end
 
-function M:entry()
+function M:entry(job)
+	if job.args[1] == "restore" then
+		local urls = selected()
+		if #urls > 0 then
+			restore_urls(urls)
+			return
+		end
+	end
+
 	local url, err = absolute(Url("trash:///@/."))
 	if url then
 		ya.emit("cd", { url })

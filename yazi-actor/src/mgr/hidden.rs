@@ -20,11 +20,12 @@ impl Actor for Hidden {
 
 		let hovered = cx.hovered().map(|f| f.key()).owned();
 		let apply = |f: &mut Folder| {
+			let revision = f.entries.revision;
+			f.entries.set_show_hidden(state);
 			if f.stage.is_loading() {
 				render!();
-				false
+				revision != f.entries.revision
 			} else {
-				f.entries.set_show_hidden(state);
 				render_and!(f.entries.catchup_revision())
 			}
 		};

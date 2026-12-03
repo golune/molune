@@ -18,8 +18,10 @@ scrolloff      = 5
 mouse_events   = [ "click", "scroll", "drag" ]
 
 pinned_folders = [ "~", "~/Desktop", "~/Documents", "~/Downloads", "~/Music", "~/Pictures", "~/Videos" ]
+splash = true
 confirm_delete = true
 confirm_delete_in = {}
+folder_rules = {}
 
 [preview]
 wrap            = "no"
@@ -61,15 +63,15 @@ reveal = [
 	{ run = "clear; exiftool %s1; echo 'Press enter to exit'; read _", desc = "Show EXIF", for = "unix", block = true },
 ]
 extract = [
-	{ run = "ya pub extract --list %s", desc = "Extract here" },
+	{ run = "mo pub extract --list %s", desc = "Extract here" },
 ]
 download = [
-	{ run = "ya emit download --open %S", desc = "Download and open" },
-	{ run = "ya emit download %S",        desc = "Download" },
+	{ run = "mo emit download --open %S", desc = "Download and open" },
+	{ run = "mo emit download %S",        desc = "Download" },
 ]
 trash = [
-	{ run = "ya pub trash-restore --list %S", desc = "Restore selected files" },
-	{ run = "ya pub trash-empty --list %S",   desc = "Empty trash bin" },
+	{ run = "mo pub trash-restore --list %S", desc = "Restore selected files" },
+	{ run = "mo pub trash-empty --list %S",   desc = "Empty trash bin" },
 ]
 
 [open]
@@ -104,7 +106,8 @@ preload_workers  = 2
 process_workers  = 5
 image_alloc      = 536870912  # 512MB
 image_bound      = [ 10000, 10000 ]
-suppress_preload = false
+suppress_preload        = false
+preload_without_preview = false
 
 [plugin]
 fetchers = [

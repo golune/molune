@@ -26,7 +26,7 @@ pub(super) fn workspace_root() -> Result<PathBuf> {
 	Path::new(env!("CARGO_MANIFEST_DIR"))
 		.parent()
 		.map(Path::to_owned)
-		.context("yazi-build must be inside the Yazi workspace")
+		.context("yazi-build must be inside the Molune workspace")
 }
 
 pub(super) fn is_linux_target(target: &str) -> bool {
@@ -50,7 +50,7 @@ pub(super) fn copy_bins(target: &str, profile: &str, to: &Path) -> Result<()> {
 
 	let ext = if is_windows_target(target) { ".exe" } else { "" };
 	copy_file(&from.join(format!("molune{ext}")), &to.join(format!("molune{ext}")))?;
-	copy_file(&from.join(format!("ya{ext}")), &to.join(format!("ya{ext}")))?;
+	copy_file(&from.join(format!("mo{ext}")), &to.join(format!("mo{ext}")))?;
 	Ok(())
 }
 

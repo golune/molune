@@ -39,21 +39,21 @@ impl Dest {
 			Command::new(cargo())
 				.args(["deb", "-p", "yazi-packing", "--no-build", "--target"])
 				.arg(&self.target)
-				.args(["-o", &format!("yazi-{}.deb", self.target)]),
+				.args(["-o", &format!("molune-{}.deb", self.target)]),
 		)
 		.context("failed to package the Debian archive")
 	}
 
 	fn stage(&self) -> Result<()> {
 		let root = workspace_root()?;
-		let dest = root.join(format!("yazi-{}", self.target));
+		let dest = root.join(format!("molune-{}", self.target));
 		ok_or_not_found!(fs::remove_dir_all(&dest));
 
 		let completions = dest.join("completions");
 		fs::create_dir_all(&completions)?;
 
 		let ext = if is_windows_target(&self.target) { ".exe" } else { "" };
-		copy_file(&root.join(format!("target/release/ya{ext}")), &dest.join(format!("ya{ext}")))?;
+		copy_file(&root.join(format!("target/release/mo{ext}")), &dest.join(format!("mo{ext}")))?;
 		copy_file(&root.join(format!("target/release/molune{ext}")), &dest.join(format!("molune{ext}")))?;
 
 		Self::copy_files(&root.join("assets/completions"), &completions)?;
@@ -64,7 +64,7 @@ impl Dest {
 
 	fn archive(&self) -> Result<()> {
 		let root = workspace_root()?;
-		let name = format!("yazi-{}", self.target);
+		let name = format!("molune-{}", self.target);
 
 		let archive = root.join(format!("{name}.zip"));
 		ok_or_not_found!(fs::remove_file(&archive));

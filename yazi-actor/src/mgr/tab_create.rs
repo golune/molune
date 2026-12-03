@@ -28,16 +28,16 @@ impl Actor for TabCreate {
 		let (cd, url) = if let Some(target) = form.target {
 			(true, target)
 		} else if let Some(h) = cx.hovered() {
-			tab.pref = cx.tab().pref.clone();
+			tab.pref = cx.tab().base_preference();
 			(false, h.to_url())
 		} else if !cx.cwd().is_view() {
-			tab.pref = cx.tab().pref.clone();
+			tab.pref = cx.tab().base_preference();
 			(true, cx.cwd().clone())
 		} else if let Some(u) = tab.backstack.current().cloned() {
-			tab.pref = cx.tab().pref.clone();
+			tab.pref = cx.tab().base_preference();
 			(true, u)
 		} else {
-			tab.pref = cx.tab().pref.clone();
+			tab.pref = cx.tab().base_preference();
 			(true, tab.cwd().clone())
 		};
 

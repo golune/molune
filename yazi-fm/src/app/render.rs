@@ -48,6 +48,9 @@ impl App {
 			act!(mgr:peek, cx, true)?; // Reload preview if collision is resolved
 		} else if preview_rect != LAYOUT.get().preview {
 			act!(mgr:peek, cx)?; // Reload preview if layout changed
+			if preview_rect.is_empty() {
+				act!(mgr:update_paged, cx)?;
+			}
 		}
 
 		guard.finish(self.core.cursor());

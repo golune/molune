@@ -2,17 +2,22 @@ use anyhow::Result;
 use yazi_macro::{render, succ};
 use yazi_shared::data::Data;
 
-use crate::input::{Input, op::InputOp, parser::MoveOpt, snap::InputSnap};
+use crate::input::{Input, InputMode, op::InputOp, parser::MoveOpt, snap::InputSnap};
 
 impl Input {
 	pub(crate) fn r#move(&mut self, opt: MoveOpt) -> Result<Data> {
-		let snap = self.snap();
+		let snap = self.snap_mut();
+		if snap.mode == InputMode::Insert && matches!(snap.op, InputOp::Select(_)) {
+			snap.op = InputOp::None;
+			render!();
+		}
 		if opt.in_operating && snap.op == InputOp::None {
 			succ!();
 		}
 
 		let o_cur = snap.cursor;
-		render!(self.handle_op(opt.step.add(&snap.value, snap.cursor), false));
+		let target = opt.step.add(&snap.value, snap.cursor);
+		render!(self.handle_op(target, false));
 		let n_cur = self.snap().cursor;
 
 		let (limit, snap) = (self.size.width as usize, self.snap_mut());

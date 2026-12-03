@@ -6,6 +6,12 @@ use crate::input::{Input, parser::BackspaceOpt};
 
 impl Input {
 	pub(crate) fn backspace(&mut self, opt: BackspaceOpt) -> Result<Data> {
+		if self.delete_selection() {
+			act!(r#move, self)?;
+			self.flush_all();
+			succ!(render!());
+		}
+
 		let snap = self.snap_mut();
 		if !opt.under && snap.cursor < 1 {
 			succ!();

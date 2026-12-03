@@ -39,7 +39,7 @@ if [[ -L "$dest" ]] || [[ -e "$dest" && ! -f "$dest/.molune-managed" ]]; then
 fi
 
 build_dir=$repo/target
-(cd "$repo" && cargo build --locked --target-dir "$build_dir" -p yazi-fm -p yazi-cli --bin molune --bin ya)
+(cd "$repo" && cargo build --locked --target-dir "$build_dir" -p yazi-fm -p yazi-cli --bin molune --bin mo)
 
 mkdir -p -- "$(dirname -- "$dest")"
 stage=$(mktemp -d "$(dirname -- "$dest")/.molune-install.XXXXXX")
@@ -67,12 +67,12 @@ cp -R "$upstream/lua/yazi" "$plugin/lua/molune"
 cp "$upstream/lua/yazi.lua" "$plugin/lua/molune.lua"
 cp "$upstream/plugin/yazi.lua" "$plugin/plugin/molune.lua"
 install "$build_dir/debug/molune" "$plugin/bin/molune"
-install "$build_dir/debug/ya" "$plugin/bin/ya.bin"
-cat > "$plugin/bin/ya" <<'WRAPPER'
+install "$build_dir/debug/mo" "$plugin/bin/mo.bin"
+cat > "$plugin/bin/mo" <<'WRAPPER'
 #!/bin/sh
-MOLUNE_PROFILE=1 exec "$(dirname -- "$0")/ya.bin" "$@"
+MOLUNE_PROFILE=1 exec "$(dirname -- "$0")/mo.bin" "$@"
 WRAPPER
-chmod +x "$plugin/bin/ya"
+chmod +x "$plugin/bin/mo"
 
 python3 - "$plugin" <<'PY'
 import re
@@ -97,14 +97,14 @@ def edit(relative, old, new):
 executables = 'require("molune.executables")'
 for relative, old, new in [
     ('utils.lua', 'executable("molune")', f'executable({executables}.molune)'),
-    ('utils.lua', 'executable("ya")', f'executable({executables}.ya)'),
+    ('utils.lua', 'executable("ya")', f'executable({executables}.mo)'),
     ('health.lua', 'executable("molune")', f'executable({executables}.molune)'),
-    ('health.lua', 'executable("ya")', f'executable({executables}.ya)'),
+    ('health.lua', 'executable("ya")', f'executable({executables}.mo)'),
     ('health.lua', 'system("yazi --version")', f'system({{ {executables}.molune, "--version" }})'),
-    ('health.lua', 'system("ya --version")', f'system({{ {executables}.ya, "--version" }})'),
+    ('health.lua', 'system("ya --version")', f'system({{ {executables}.mo, "--version" }})'),
     ('process/ya_process.lua', '{ "molune" }', f'{{ {executables}.molune }}'),
-    ('process/event_source/ya_sub.lua', '    "ya",', f'    {executables}.ya,'),
-    ('process/yazi_process_api.lua', '{ "ya", "emit-to"', f'{{ {executables}.ya, "emit-to"'),
+    ('process/event_source/ya_sub.lua', '    "ya",', f'    {executables}.mo,'),
+    ('process/yazi_process_api.lua', '{ "ya", "emit-to"', f'{{ {executables}.mo, "emit-to"'),
     ('config.lua', 'enable_mouse_support = false', 'enable_mouse_support = true'),
     ('config.lua', 'cycle_open_buffers = "<tab>"', 'cycle_open_buffers = false'),
     ('process/yazi_process.lua', '    NVIM_CWD = vim.uv.cwd(),', '''
@@ -118,13 +118,14 @@ edit('lua/molune.lua', 'function M.yazi(', 'function M.molune(')
 for path in root.rglob('*.lua'):
     source = path.read_text()
     updated = re.sub(r'\.yazi(?=\()', '.molune', source)
+    updated = updated.replace('`ya`', '`mo`').replace('parse_version("ya",', 'parse_version("mo",')
     if source != updated:
         path.write_text(updated)
 
 (root / 'lua/molune/executables.lua').write_text('''
 local source = debug.getinfo(1, "S").source:sub(2)
 local bin = vim.fs.joinpath(vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(source))), "bin")
-return { bin = bin, molune = vim.fs.joinpath(bin, "molune"), ya = vim.fs.joinpath(bin, "ya") }
+return { bin = bin, molune = vim.fs.joinpath(bin, "molune"), mo = vim.fs.joinpath(bin, "mo") }
 '''.lstrip())
 (root / 'UPSTREAM').write_text('mikavilpas/yazi.nvim\nedb8d0563690b931fb9c3dfdee9d15c6b7a607a7\n')
 (root / '.molune-managed').touch()

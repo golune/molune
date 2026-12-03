@@ -1,6 +1,9 @@
 {
   lib,
   formats,
+  stdenv,
+  wl-clipboard,
+  xclip,
   runCommand,
   makeWrapper,
 
@@ -8,7 +11,7 @@
 
   # deps
   file,
-  yazi-unwrapped,
+  molune-unwrapped,
 
   # default optional deps
   jq,
@@ -49,7 +52,7 @@ let
     zoxide
     imagemagick
     chafa
-  ];
+  ] ++ lib.optionals stdenv.hostPlatform.isLinux [ wl-clipboard xclip ];
   runtimePaths = [ file ] ++ (runtimeDeps defaultDeps);
 
   settingsFormat = formats.toml { };
@@ -91,9 +94,9 @@ let
         ${optionalString (initLua != null) "ln -s ${initLua} $out/init.lua"}
       '';
 in
-runCommand yazi-unwrapped.name
+runCommand molune-unwrapped.name
   {
-    inherit (yazi-unwrapped) pname version meta;
+    inherit (molune-unwrapped) pname version meta;
 
     nativeBuildInputs = [ makeWrapper ];
 
@@ -101,9 +104,9 @@ runCommand yazi-unwrapped.name
   }
   ''
     mkdir -p $out/bin
-    ln -s ${yazi-unwrapped}/share $out/share
-    ln -s ${yazi-unwrapped}/bin/ya $out/bin/ya
-    makeWrapper ${yazi-unwrapped}/bin/molune $out/bin/molune \
+    ln -s ${molune-unwrapped}/share $out/share
+    ln -s ${molune-unwrapped}/bin/mo $out/bin/mo
+    makeWrapper ${molune-unwrapped}/bin/molune $out/bin/molune \
       --prefix PATH : "${makeBinPath runtimePaths}" \
       ${optionalString (configHome != null) "--set YAZI_CONFIG_HOME ${configHome}"}
   ''

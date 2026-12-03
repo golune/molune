@@ -4,6 +4,7 @@ use anyhow::Result;
 use tokio::{select, time::sleep};
 use yazi_actor::act;
 use yazi_boot::BOOT;
+use yazi_config::YAZI;
 use yazi_core::{Core, Ctx};
 use yazi_macro::{render, succ};
 use yazi_shared::{data::Data, event::{Event, EventRx, NEED_RENDER}};
@@ -33,7 +34,7 @@ impl App {
 	pub(crate) async fn serve(mut rx: EventRx) -> Result<()> {
 		let mut app = Self::make(Raterm::start()?);
 		app.bootstrap()?;
-		let pending = if BOOT.chooser_file.is_none() {
+		let pending = if YAZI.mgr.splash && BOOT.chooser_file.is_none() {
 			app.splash(&mut rx).await?
 		} else {
 			Vec::new()

@@ -8,6 +8,8 @@ use yazi_shim::anyhow::ErrorExt;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+	yazi_fs::Xdg::init_profile("molune");
+
 	let _events = yazi_headless::init_common()?;
 
 	let Err(e) = run().await else { return Ok(()) };

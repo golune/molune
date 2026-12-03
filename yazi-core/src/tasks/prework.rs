@@ -1,4 +1,4 @@
-use yazi_config::{YAZI, plugin::{FetcherMatcher, MAX_FETCHERS}};
+use yazi_config::{LAYOUT, YAZI, plugin::{FetcherMatcher, MAX_FETCHERS}};
 use yazi_fs::{Entries, FsHash64, SortBy, file::{File, FileSig}, files::Files};
 use yazi_scheduler::{Loaded, fetch::FetchInFetch, preload::PreloadInPreload};
 
@@ -32,6 +32,10 @@ impl Tasks {
 	}
 
 	pub fn preload_paged(&self, tab: &Tab, paged: &[File], mimetype: &Mimetype) {
+		if LAYOUT.get().preview.is_empty() && !YAZI.tasks.preload_without_preview {
+			return;
+		}
+
 		let mut loaded = self.scheduler.preload.loaded.lock();
 		for f in paged {
 			let hash = FileSig(f).hash_u64();

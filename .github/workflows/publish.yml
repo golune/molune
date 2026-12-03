@@ -26,31 +26,6 @@ jobs:
           git tag --force shipped "${RELEASE_TAG}^{commit}"
           git push --force origin tag shipped
 
-  apt:
-    if: ${{ !github.event.release.prerelease }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Publish APT stable
-        uses: peter-evans/repository-dispatch@v4
-        with:
-          token: ${{ secrets.BUILDS_TOKEN }}
-          repository: yazi-rs/builds
-          event-type: publish-apt
-
-  winget:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          merge-multiple: true
-
-      - name: Publish to Winget
-        uses: vedantmgoyal9/winget-releaser@main
-        with:
-          identifier: sxyazi.yazi
-          installers-regex: 'yazi-(x86_64|aarch64)-pc-windows-msvc\.(zip|msi)$'
-          token: ${{ secrets.WINGET_TOKEN }}
-
   snapcraft:
     if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
@@ -60,4 +35,4 @@ jobs:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_TOKEN }}
         run: |
           sudo snap install --classic snapcraft
-          snapcraft promote yazi --from-channel latest/candidate --to-channel latest/stable --yes
+          snapcraft promote molune --from-channel latest/candidate --to-channel latest/stable --yes

@@ -1,4 +1,5 @@
 use anyhow::Result;
+use yazi_config::LAYOUT;
 use yazi_core::Ctx;
 use yazi_macro::succ;
 use yazi_parser::mgr::PeekForm;
@@ -14,6 +15,11 @@ impl Actor for Peek {
 	const NAME: &str = "peek";
 
 	fn act(cx: &mut Ctx, form: Self::Form) -> Result<Data> {
+		if LAYOUT.get().preview.is_empty() {
+			cx.preview_mut().folder_lock = None;
+			succ!(cx.preview_mut().reset());
+		}
+
 		let Some(hovered) = cx.hovered().cloned() else {
 			succ!(cx.preview_mut().reset());
 		};

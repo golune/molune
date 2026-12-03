@@ -7,7 +7,7 @@ macro_rules! setup {
 			.any(|arg| arg == "-V" || arg == "--version")
 		{
 			let name = match env!("CARGO_PKG_NAME") {
-				"yazi-cli" => "Ya",
+				"yazi-cli" => "Mo",
 				"yazi-fm" => match option_env!("CARGO_BIN_NAME") {
 					Some("yazi") => "Yazi",
 					_ => "Molune",

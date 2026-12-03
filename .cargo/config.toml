@@ -3,6 +3,8 @@ xtask = "run --locked --package yazi-build --"
 
 [env]
 MACOSX_DEPLOYMENT_TARGET  = "10.12"
+
+# Allocator settings apply only to the optional yazi-fm jemalloc feature.
 JEMALLOC_SYS_WITH_LG_PAGE = "16"
 
 # environment variable for tikv-jemalloc-sys

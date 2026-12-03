@@ -49,7 +49,6 @@ function Current:grid()
 	for i = 0, math.min(limit, #files - start) - 1 do
 		local file = files[start + i + 1]
 		local tile = ui.Rect { x = area.x + i % columns * width, y = area.y + i // columns * 3, w = width, h = 2 }
-		local style = file.is_hovered and th.indicator.current or ui.Style()
 		local mark = Marker:style(file)
 		local name = ui.truncate(ui.printable(file.name), { max = width - 2 })
 		local icon = th.icon:match(file, { hovered = file.is_hovered })
@@ -59,7 +58,9 @@ function Current:grid()
 			span:style(icon.style)
 		end
 
-		elements[#elements + 1] = ui.Fill(tile):style(style)
+		if file.is_hovered then
+			elements[#elements + 1] = ui.Fill(tile):style(th.indicator.current)
+		end
 		elements[#elements + 1] = ui.Line(span):area(tile { h = 1 }):align(ui.Align.CENTER)
 		elements[#elements + 1] = ui.Line(name):area(tile { y = tile.y + 1, h = 1 }):align(ui.Align.CENTER)
 		if mark then
@@ -119,6 +120,8 @@ function Current:click(event, up)
 	end
 	if file then
 		Entity:new(file):click(event, up)
+	elseif event.is_right then
+		ya.emit("plugin", { "molune", "context-folder" })
 	end
 end
 

@@ -44,6 +44,10 @@ impl Input {
 			act!(r#move, input)?;
 		}
 
+		if opt.select && input.snap().cursor > 0 && !input.obscure {
+			input.snap_mut().op = InputOp::Select(0);
+		}
+
 		Ok(input)
 	}
 
@@ -94,6 +98,22 @@ impl Input {
 		if !matches!(old.op, InputOp::None | InputOp::Select(_)) {
 			self.snaps.tag(self.size.width as usize).then(|| self.flush_all());
 		}
+		true
+	}
+
+	pub(super) fn delete_selection(&mut self) -> bool {
+		let snap = self.snap_mut();
+		if !matches!(snap.op, InputOp::Select(_)) || snap.mode != InputMode::Insert {
+			return false;
+		}
+
+		let range = snap.op.range(snap.cursor, false).unwrap();
+		let start = snap.idx(range.start).unwrap();
+		let end = snap.idx(range.end).unwrap();
+		snap.value.replace_range(start..end, "");
+		snap.cursor = range.start;
+		snap.offset = snap.offset.min(snap.cursor);
+		snap.op = InputOp::None;
 		true
 	}
 
@@ -154,10 +174,20 @@ impl Input {
 		let start = snap.op.start()?;
 
 		let (start, end) =
-			if start < snap.cursor { (start, snap.cursor) } else { (snap.cursor + 1, start + 1) };
+			if snap.mode == InputMode::Insert {
+				(start.min(snap.cursor), start.max(snap.cursor))
+			} else if start < snap.cursor {
+				(start, snap.cursor)
+			} else {
+				(snap.cursor + 1, start + 1)
+			};
 
 		let win = snap.window(self.size.width as usize);
 		let Range { start, end } = start.max(win.start)..end.min(win.end);
+
+		if start >= end {
+			return None;
+		}
 
 		let s = snap.width(snap.offset..start);
 		Some(s..s + snap.width(start..end))

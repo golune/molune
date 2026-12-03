@@ -18,6 +18,7 @@ impl Input {
 	pub(crate) fn insert_str(&mut self, s: &str) -> Result<Data> {
 		let s = replace_cow(replace_cow(s, "\r", " "), "\n", " ");
 
+		self.delete_selection();
 		let snap = self.snap_mut();
 		if snap.cursor < 1 {
 			snap.value.insert_str(0, &s);
