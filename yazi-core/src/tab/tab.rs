@@ -84,10 +84,19 @@ impl Tab {
 	pub fn hovered_url(&self) -> Option<&UrlBuf> { self.current.hovered_url() }
 
 	fn hovered_rect(&self) -> Option<Rect> {
-		let y = self.current.entries.position(self.hovered()?.key())? - self.current.offset;
-
-		let mut rect = LAYOUT.get().current;
-		rect.y = rect.y.saturating_sub(1) + y as u16;
+		self.hovered()?;
+		let layout = LAYOUT.get();
+		let mut rect = layout.current;
+		if layout.columns > 0 && layout.folder_limit() > 0 {
+			let index = self.current.cursor % layout.folder_limit();
+			let columns = layout.columns as usize;
+			rect.width /= layout.columns;
+			rect.x += (index % columns) as u16 * rect.width;
+			rect.y += (index / columns) as u16 * 3 + 1;
+		} else {
+			let y = self.current.cursor.saturating_sub(layout.list_offset(self.current.offset, self.current.cursor));
+			rect.y = rect.y.saturating_sub(1) + y as u16;
+		}
 		rect.height = 1;
 		Some(rect)
 	}

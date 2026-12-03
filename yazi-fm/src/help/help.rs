@@ -2,6 +2,7 @@ use ratatui_core::{buffer::Buffer, layout::{Alignment, Constraint, Layout, Rect}
 use ratatui_widgets::block::{Block, Padding};
 use yazi_config::THEME;
 use yazi_core::Core;
+use yazi_shared::Layer;
 use yazi_shim::ratatui::Padable;
 
 use super::Bindings;
@@ -19,11 +20,12 @@ impl Widget for Help<'_> {
 		let help = &self.core.help;
 		let area = self.core.mgr.area(help.position);
 		let padding = help.padding();
+		let title =
+			if help.layer == Layer::Mgr { "Shortcuts".into() } else { format!("{}.help", help.layer) };
 
 		yazi_widgets::clear::Clear::default().render(area, buf);
-
 		Block::bordered()
-			.title(format!("{}.help", help.layer))
+			.title(title)
 			.title_alignment(Alignment::Center)
 			.border_set(THEME.help.border_set.load().as_set())
 			.border_style(THEME.help.border.get())

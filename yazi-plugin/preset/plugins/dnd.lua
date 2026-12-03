@@ -131,28 +131,8 @@ function M.drop_data_uri(uri)
 end
 
 function M.drop_png(data)
-	local to = cx.tab.current.cwd:join(date() .. ".png")
-	ya.async(function()
-		local task = ya.task("custom", { pool = "plugin", scope = rt.scope() }):name("Drop image"):spawn()
-		if not task:acquire() then
-			return
-		end
-
-		local file <close>, err = fs.unique_file(to)
-		if not file then
-			return task:fail(tostring(err))
-		end
-
-		local ok, err = file:write_all(data)
-		if ok then
-			ok, err = file:flush()
-		end
-		if ok then
-			task:succeed { file.url }
-		else
-			task:fail(tostring(err))
-		end
-	end)
+	local cwd, scope = Url(tostring(cx.tab.current.cwd)), rt.scope()
+	ya.async(function() require("clipboard").save_image(cwd, scope, "image/png", data) end)
 end
 
 return M

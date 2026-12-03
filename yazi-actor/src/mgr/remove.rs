@@ -1,11 +1,11 @@
 use anyhow::Result;
-use yazi_config::popup::ConfirmCfg;
+use yazi_config::{YAZI, mgr::Mgr, popup::ConfirmCfg};
 use yazi_core::Ctx;
 use yazi_fs::files::Files;
 use yazi_macro::succ;
 use yazi_parser::mgr::{RemoveDoForm, RemoveForm};
 use yazi_proxy::MgrProxy;
-use yazi_shared::data::Data;
+use yazi_shared::{data::Data, url::UrlLike};
 
 use crate::{Actor, act, confirm};
 
@@ -27,7 +27,7 @@ impl Actor for Remove {
 
 		if targets.is_empty() {
 			succ!();
-		} else if form.force {
+		} else if form.force || form.permanently && !Self::needs_confirmation(&targets) {
 			return act!(mgr:remove_do, cx, RemoveDoForm { permanently: form.permanently, targets: targets.into() });
 		}
 
@@ -42,5 +42,27 @@ impl Actor for Remove {
 			}
 		});
 		succ!();
+	}
+}
+
+impl Remove {
+	fn needs_confirmation(targets: &Files) -> bool {
+		let mgr = &YAZI.mgr;
+		let overrides: Vec<_> = mgr
+			.confirm_delete_in
+			.iter()
+			.filter_map(|(path, &confirm)| Some((Mgr::folder_url(path)?, confirm)))
+			.collect();
+
+		targets.iter().any(|target| {
+			target
+				.url
+				.physical()
+				.parent()
+				.and_then(|parent| {
+					overrides.iter().find_map(|(url, confirm)| (parent == *url).then_some(*confirm))
+				})
+				.unwrap_or(mgr.confirm_delete)
+		})
 	}
 }

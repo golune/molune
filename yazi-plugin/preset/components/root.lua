@@ -15,7 +15,7 @@ function Root:layout()
 	self._chunks = ui.Layout()
 		:direction(ui.Layout.VERTICAL)
 		:constraints({
-			ui.Constraint.Length(1),
+			ui.Constraint.Length(self._area.h >= 8 and 2 or 1),
 			ui.Constraint.Length(Tabs.height()),
 			ui.Constraint.Fill(1),
 			ui.Constraint.Length(1),
@@ -105,18 +105,22 @@ function Root:drop(event)
 end
 
 function Root:clipboard(event)
+	local clipboard = require("clipboard")
+	local layer = tostring(cx.layer)
 	if event.type ~= "read" then
 		return
 	elseif event.data["."] then
-		local mime = tostring(cx.layer) == "input" and "text/plain" or "text/uri-list"
-		return require("clipboard").read_unsolicited(mime, event)
+		local mimes = layer == "input" and "text/plain" or clipboard.manager_mimes()
+		return clipboard.read_unsolicited(mimes, event)
 	end
 
 	local data = event.data
 	local text, uri = data["text/plain"], data["text/uri-list"]
-	if tostring(cx.layer) == "input" and text then
+	if layer == "input" and text then
 		ya.emit("input:feed", { text })
 	elseif uri then
-		require("clipboard").copy_uri_list(uri)
+		clipboard.copy_uri_list(uri)
+	elseif layer == "mgr" then
+		clipboard.receive_image(data)
 	end
 end

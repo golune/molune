@@ -135,15 +135,24 @@ end
 
 -- Mouse events
 function Entity:click(event, up)
-	if up then
-		return
-	elseif not event.is_left and not event.is_right then
+	if up or not (event.is_left or event.is_right) then
 		return
 	end
 
+	local path, tab, now = tostring(self._file.url), tostring(cx.tab.id), ya.time().unix
+	local last = Entity._click
+	local ctrl = event.is_left and event.modifiers.ctrl
+	local double = last and last.tab == tab and last.path == path and now - last.time < 0.4
+	Entity._click = event.is_left and not (ctrl or double) and { tab = tab, path = path, time = now } or nil
+
 	ya.emit("reveal", { self._file.url })
-	if event.is_right then
-		ya.emit("open", {})
+	if ctrl then
+		ya.emit("toggle", {})
+	elseif event.is_right or double then
+		ya.emit("plugin", { "molune", "activate" })
+	else
+		ya.emit("escape", { select = true })
+		ya.emit("toggle", { state = "on" })
 	end
 end
 

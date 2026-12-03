@@ -1,7 +1,7 @@
 use mlua::{FromLua, Function, IntoLua, Lua, LuaSerdeExt, Value};
 use yazi_binding::{Composer, ComposerGet, elements::Wrap, runtime};
 use yazi_boot::BOOT;
-use yazi_config::{YAZI, mgr::MgrRatio};
+use yazi_config::{YAZI, mgr::{Mgr, MgrRatio}};
 use yazi_fs::Xdg;
 use yazi_shared::{path::PathBufDyn, scope::ScopeLike, url::UrlBuf};
 use yazi_shim::mlua::SER_OPT;
@@ -65,6 +65,11 @@ fn mgr() -> Composer<ComposerGet> {
 		let m = &YAZI.mgr;
 		match key {
 			b"ratio" => m.ratio.into_lua(lua)?,
+			b"pinned_folders" => lua
+				.create_sequence_from(
+					m.pinned_folders.iter().filter_map(|p| Mgr::folder_url(p).map(|u| u.to_string())),
+				)?
+				.into_lua(lua)?,
 
 			b"sort_by" => lua.to_value_with(&m.sort_by, SER_OPT)?,
 			b"sort_sensitive" => m.sort_sensitive.into_lua(lua)?,

@@ -1,4 +1,4 @@
-use std::{mem, ops::Deref};
+use std::{mem, ops::Deref, sync::Arc};
 
 use yazi_config::{LAYOUT, YAZI};
 use yazi_dds::Pubsub;
@@ -11,9 +11,10 @@ use yazi_widgets::{Scrollable, Step};
 use crate::MgrProxy;
 
 pub struct Folder {
-	pub file:    File,
-	pub entries: Entries,
-	pub stage:   FolderStage,
+	pub file:     File,
+	pub entries:  Entries,
+	pub stage:    FolderStage,
+	pub linemode: Option<Arc<String>>,
 
 	pub offset: usize,
 	pub cursor: usize,
@@ -33,9 +34,10 @@ impl Deref for Folder {
 impl Default for Folder {
 	fn default() -> Self {
 		Self {
-			file:    Default::default(),
-			entries: Entries::new(YAZI.mgr.show_hidden.get()),
-			stage:   Default::default(),
+			file:     Default::default(),
+			entries:  Entries::new(YAZI.mgr.show_hidden.get()),
+			stage:    Default::default(),
+			linemode: None,
 			offset:  Default::default(),
 			cursor:  Default::default(),
 			page:    Default::default(),

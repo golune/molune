@@ -10,6 +10,8 @@ Header = {
 	},
 	_right = {
 		{ "count", id = 1, order = 1000 },
+		{ "flags", id = 3, order = 1500 },
+		{ "view", id = 2, order = 2000 },
 	},
 }
 
@@ -21,14 +23,42 @@ function Header:new(area, tab)
 	}, { __index = self })
 end
 
+function Header:crumbs(width)
+	local crumbs, used = {}, 0
+	local url = self._current.cwd
+	while url and width > 0 do
+		local name = ui.printable(url.name or tostring(url))
+		local remaining = width - used - (#crumbs > 0 and 3 or 0)
+		if remaining <= 0 or (#crumbs > 0 and ui.width(name) > remaining) then
+			break
+		end
+		name = ui.truncate(name, { max = remaining, rtl = true })
+		table.insert(crumbs, 1, { name = name, path = tostring(url) })
+		used = used + ui.width(name) + (#crumbs > 1 and 3 or 0)
+		url = url.parent
+	end
+	return crumbs
+end
+
 function Header:cwd()
 	local max = self._area.w - self._right_width
 	if max <= 0 then
 		return ""
 	end
+	if max < 14 then
+		return ui.Span(ui.truncate(ui.printable(tostring(self._current.cwd)), { max = max, rtl = true })):style(th.mgr.cwd)
+	end
 
-	local s = ya.readable_path(tostring(self._current.cwd)) .. self:flags()
-	return ui.Span(ui.truncate(s, { max = max, rtl = true })):style(th.mgr.cwd)
+	local line = { ui.Span(" ‹  ›  ↑  "):style(th.mgr.cwd) }
+	local crumbs = self:crumbs(max - 10)
+	for i, crumb in ipairs(crumbs) do
+		if i > 1 then
+			line[#line + 1] = " › "
+		end
+		local span = ui.Span(crumb.name):style(th.mgr.cwd)
+		line[#line + 1] = i == #crumbs and span:bold(false) or span
+	end
+	return ui.Line(line)
 end
 
 function Header:flags()
@@ -48,6 +78,15 @@ function Header:flags()
 		t[#t + 1] = string.format("find: %s", finder)
 	end
 	return #t == 0 and "" or " (" .. table.concat(t, ", ") .. ")"
+end
+
+function Header:view()
+	if self._area.w < 32 then
+		return ""
+	end
+	local mode = self._tab.pref.linemode
+	local label = ({ grid = "Icons", none = "Compact", details = "Details", size = "Size", mtime = "Modified", permissions = "Permissions" })[mode]
+	return ui.Span(" " .. (label or "View") .. " ▾ "):style(th.mgr.cwd)
 end
 
 function Header:count()
@@ -76,14 +115,47 @@ function Header:redraw()
 
 	local left = self:children_redraw(self.LEFT)
 
-	return {
-		ui.Line(left):area(self._area),
-		ui.Line(right):area(self._area):align(ui.Align.RIGHT),
-	}
+	local row = self._area { h = math.min(1, self._area.h) }
+	local elements = { ui.Line(left):area(row), ui.Line(right):area(row):align(ui.Align.RIGHT) }
+	if self._area.h > 1 and row.w > 0 then
+		elements[#elements + 1] = ui.Line(string.rep("─", row.w))
+			:style(th.mgr.border_style)
+			:area(row { y = row.y + 1 })
+	end
+	return elements
 end
 
 -- Mouse events
-function Header:click(event, up) end
+function Header:click(event, up)
+	if up or not event.is_left or event.y ~= self._area.y then
+		return
+	end
+	local x = event.x - self._area.x
+	local view_width = ui.width(self:view())
+	if view_width > 0 and x >= self._area.w - view_width then
+		return ya.emit("plugin", { "molune", "view" })
+	end
+
+	local width = self._area.w - self:children_redraw(self.RIGHT):width()
+	if width < 14 then
+		return
+	elseif x < 3 then
+		return ya.emit("back", {})
+	elseif x < 6 then
+		return ya.emit("forward", {})
+	elseif x < 10 then
+		return ya.emit("leave", {})
+	end
+
+	local edge = 10
+	for _, crumb in ipairs(self:crumbs(width - 10)) do
+		local right = edge + ui.width(crumb.name)
+		if x >= edge and x < right then
+			return ya.emit("cd", { Url(crumb.path), raw = true })
+		end
+		edge = right + 3
+	end
+end
 
 function Header:scroll(event, step) end
 

@@ -8,6 +8,10 @@ pub struct MouseEvent {
 	pub(crate) modifiers: Modifiers,
 }
 
+impl MouseEvent {
+	pub const fn coordinates(self) -> (u16, u16) { (self.column, self.row) }
+}
+
 // --- Kind
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MouseEventKind {

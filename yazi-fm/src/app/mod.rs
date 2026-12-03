@@ -1,1 +1,1 @@
-yazi_macro::mod_flat!(app render sync_guard);
+yazi_macro::mod_flat!(app render splash sync_guard);

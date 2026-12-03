@@ -35,7 +35,10 @@ impl Actor for Reflow {
 
 					let id: BorrowedBytes = t.get("_id")?;
 					match &*id {
-						b"current" => layout.current = *t.raw_get::<yazi_binding::elements::Rect>("_area")?,
+						b"current" => {
+							layout.current = *t.raw_get::<yazi_binding::elements::Rect>("_area")?;
+							layout.columns = t.raw_get::<Option<u16>>("_columns")?.unwrap_or_default();
+						}
 						b"preview" => layout.preview = *t.raw_get::<yazi_binding::elements::Rect>("_area")?,
 						b"progress" => layout.progress = *t.raw_get::<yazi_binding::elements::Rect>("_area")?,
 						_ => {}

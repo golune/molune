@@ -77,10 +77,25 @@ impl Sixel {
 			for y in 0..img.height() {
 				let c = (b'?' + (1 << (y % 6))) as char;
 
+				let run = |buf: &mut Vec<u8>, index: u8, repeat: usize| -> std::io::Result<()> {
+					let glyph = if alpha && index == 0 {
+						'?'
+					} else {
+						write!(buf, "#{index}")?;
+						c
+					};
+
+					if repeat > 1 {
+						write!(buf, "!{repeat}{glyph}")
+					} else {
+						write!(buf, "{glyph}")
+					}
+				};
+
 				let mut last = 0;
 				let mut repeat = 0usize;
 				for x in 0..img.width() {
-					let idx = if img.get_pixel(x, y)[3] == 0 {
+					let idx = if img.get_pixel(x, y)[3] < 128 {
 						0
 					} else {
 						qo.indices[y as usize * img.width() as usize + x as usize] + alpha as u8
@@ -91,20 +106,12 @@ impl Sixel {
 						continue;
 					}
 
-					if repeat > 1 {
-						write!(buf, "#{last}!{repeat}{c}")?;
-					} else {
-						write!(buf, "#{last}{c}")?;
-					}
+					run(&mut buf, last, repeat)?;
 
 					(last, repeat) = (idx, 1);
 				}
 
-				if repeat > 1 {
-					write!(buf, "#{last}!{repeat}{c}")?;
-				} else {
-					write!(buf, "#{last}{c}")?;
-				}
+				run(&mut buf, last, repeat)?;
 
 				write!(buf, "$")?;
 				if y % 6 == 5 {

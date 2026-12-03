@@ -15,12 +15,15 @@ impl Actor for Escape {
 	const NAME: &str = "escape";
 
 	fn act(cx: &mut Ctx, form: Self::Form) -> Result<Data> {
-		if form.is_empty() {
-			_ = act!(mgr:escape_find, cx)? != false
+		if form.is_empty() || form == EscapeForm::PARENT {
+			let dismissed = act!(mgr:escape_find, cx)? != false
 				|| act!(mgr:escape_visual, cx)? != false
 				|| act!(mgr:escape_filter, cx)? != false
 				|| act!(mgr:escape_select, cx)? != false
 				|| act!(mgr:escape_view, cx)? != false;
+			if !dismissed && form.contains(EscapeForm::PARENT) {
+				return act!(mgr:leave, cx);
+			}
 			succ!();
 		}
 

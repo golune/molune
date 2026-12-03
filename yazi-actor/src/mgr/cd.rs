@@ -44,6 +44,7 @@ impl Actor for Cd {
 		let rep = tab.history.remove_or(&form.target);
 		let rep = mem::replace(&mut tab.current, rep);
 		tab.history.insert(rep);
+		tab.pref.linemode = tab.current.linemode.clone().unwrap_or_else(|| YAZI.mgr.linemode.load_full());
 
 		// Parent
 		if let Some(parent) = form.target.parent() {

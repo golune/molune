@@ -5,6 +5,10 @@ use yazi_shim::Uzers;
 pub struct Xdg;
 
 impl Xdg {
+	fn profile() -> &'static str {
+		if env::var_os("MOLUNE_PROFILE").is_some_and(|v| v == "1") { "molune" } else { "yazi" }
+	}
+
 	pub(super) fn load() {
 		Self::config_dir();
 		Self::asset_dir();
@@ -27,15 +31,15 @@ impl Xdg {
 
 		#[cfg(windows)]
 		{
-			dirs::config_dir().map(|p| p.join("yazi\\config")).expect("Failed to get config directory")
+			dirs::config_dir().map(|p| p.join(Self::profile()).join("config")).expect("Failed to get config directory")
 		}
 		#[cfg(unix)]
 		{
 			env::var_os("XDG_CONFIG_HOME")
 				.map(PathBuf::from)
 				.filter(|p| p.is_absolute())
-				.map(|p| p.join("yazi"))
-				.or_else(|| dirs::home_dir().map(|h| h.join(".config/yazi")))
+				.map(|p| p.join(Self::profile()))
+				.or_else(|| dirs::home_dir().map(|h| h.join(".config").join(Self::profile())))
 				.expect("Failed to get config directory")
 		}
 	}
@@ -48,15 +52,15 @@ impl Xdg {
 	fn load_asset_dir() -> PathBuf {
 		#[cfg(windows)]
 		{
-			dirs::cache_dir().map(|p| p.join("yazi")).expect("Failed to get asset directory")
+			dirs::cache_dir().map(|p| p.join(Self::profile())).expect("Failed to get asset directory")
 		}
 		#[cfg(unix)]
 		{
 			env::var_os("XDG_CACHE_HOME")
 				.map(PathBuf::from)
 				.filter(|p| p.is_absolute())
-				.map(|p| p.join("yazi"))
-				.or_else(|| dirs::home_dir().map(|h| h.join(".cache/yazi")))
+				.map(|p| p.join(Self::profile()))
+				.or_else(|| dirs::home_dir().map(|h| h.join(".cache").join(Self::profile())))
 				.expect("Failed to get asset directory")
 		}
 	}
@@ -69,15 +73,15 @@ impl Xdg {
 	fn load_state_dir() -> PathBuf {
 		#[cfg(windows)]
 		{
-			dirs::data_dir().map(|p| p.join("yazi\\state")).expect("Failed to get state directory")
+			dirs::data_dir().map(|p| p.join(Self::profile()).join("state")).expect("Failed to get state directory")
 		}
 		#[cfg(unix)]
 		{
 			env::var_os("XDG_STATE_HOME")
 				.map(PathBuf::from)
 				.filter(|p| p.is_absolute())
-				.map(|p| p.join("yazi"))
-				.or_else(|| dirs::home_dir().map(|h| h.join(".local/state/yazi")))
+				.map(|p| p.join(Self::profile()))
+				.or_else(|| dirs::home_dir().map(|h| h.join(".local/state").join(Self::profile())))
 				.expect("Failed to get state directory")
 		}
 	}
@@ -93,7 +97,7 @@ impl Xdg {
 			.filter(|p| p.is_absolute())
 			.unwrap_or_else(env::temp_dir);
 
-		p.push(format!("yazi+{}", Uzers::uid_or_zero()));
+		p.push(format!("{}+{}", Self::profile(), Uzers::uid_or_zero()));
 		p
 	}
 
@@ -106,7 +110,7 @@ impl Xdg {
 		let mut p = env::temp_dir();
 		assert!(p.is_absolute(), "Temporary directory path is not absolute");
 
-		p.push(format!("yazi-{}", Uzers::uid_or_zero()));
+		p.push(format!("{}-{}", Self::profile(), Uzers::uid_or_zero()));
 		p
 	}
 }

@@ -14,7 +14,7 @@ function Linemode:solo()
 	end
 
 	local mode = cx.tab.pref.linemode
-	if mode == "none" or mode == "solo" then
+	if mode == "none" or mode == "solo" or mode == "grid" then
 		return ""
 	elseif not self[mode] then
 		return " " .. mode
@@ -60,6 +60,14 @@ function Linemode:mtime()
 	else
 		return mtime:format { month = "2-digit", day = "2-digit" } .. "  " .. mtime.year
 	end
+end
+
+function Linemode:details()
+	local size, modified = self:size(), self:mtime()
+	if ui.area("current").w < 70 then
+		return size
+	end
+	return string.format("%10s  %16s", size, modified)
 end
 
 function Linemode:permissions() return self._file.stat:perm() or "" end

@@ -33,6 +33,7 @@ pub(crate) fn compose() -> Composer<ComposerGet> {
 
 			// Layout
 			b"which" => Utils::which(lua)?,
+			b"pick" => Utils::pick(lua)?,
 			b"input" => Utils::input(lua)?,
 			b"confirm" => Utils::confirm(lua)?,
 			b"notify" => Utils::notify(lua)?,

@@ -9,10 +9,10 @@ function Markers:new(chunks, tab)
 end
 
 function Markers:build()
-	self._children = {
-		Marker:new(self._chunks[1], self._tab.parent),
-		Marker:new(self._chunks[2], self._tab.current),
-	}
+	self._children = {}
+	if self._tab.pref.linemode ~= "grid" or Current.columns(self._chunks[2]:pad(ui.Pad.x(1))) == 0 then
+		self._children[1] = Marker:new(self._chunks[2], self._tab.current)
+	end
 end
 
 function Markers:reflow() return {} end

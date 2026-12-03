@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=Yazi File Manager
-Icon=yazi
-Comment=Blazing fast terminal file manager written in Rust, based on async I/O
+Name=Molune
+Icon=molune
+Comment=Terminal file manager with pinned Places
 Terminal=true
-TryExec=yazi
-Exec=yazi %f
+TryExec=molune
+Exec=molune %f
 Type=Application
 MimeType=inode/directory
 Categories=System;FileManager;FileTools;ConsoleOnly

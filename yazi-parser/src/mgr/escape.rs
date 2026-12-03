@@ -3,13 +3,14 @@ use mlua::{ExternalError, FromLua, IntoLua, Lua, Value};
 use yazi_shared::event::{ActionCow, FromAction};
 
 bitflags! {
-	#[derive(Debug)]
+	#[derive(Debug, PartialEq, Eq)]
 	pub struct EscapeForm: u8 {
 		const FIND   = 1 << 0;
 		const VISUAL = 1 << 1;
 		const FILTER = 1 << 2;
 		const SELECT = 1 << 3;
 		const VIEW   = 1 << 4;
+		const PARENT = 1 << 5;
 	}
 }
 
@@ -17,7 +18,8 @@ impl<C> FromAction<C> for EscapeForm {
 	fn from_action(a: ActionCow, _: &C) -> anyhow::Result<Self> {
 		Ok(a.args.iter().fold(Self::empty(), |acc, (k, v)| {
 			match (k.as_str().unwrap_or(""), v.try_into().unwrap_or(false)) {
-				("all", true) => Self::all(),
+				("all", true) => acc | (Self::all() - Self::PARENT),
+				("parent", true) => acc | Self::PARENT,
 				("find", true) => acc | Self::FIND,
 				("visual", true) => acc | Self::VISUAL,
 				("filter", true) => acc | Self::FILTER,

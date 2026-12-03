@@ -3,16 +3,31 @@ use std::time::Duration;
 use mlua::{BorrowedStr, ExternalError, ExternalResult, Function, IntoLuaMulti, Lua, Table, Value};
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use yazi_binding::{elements::{Line, Text}, runtime};
-use yazi_config::{Platform, keymap::{Chord, ChordArc, Key}, popup::ConfirmCfg};
+use yazi_config::{Platform, keymap::{Chord, ChordArc, Key}, popup::{ConfirmCfg, PickCfg}};
 use yazi_core::notify::MessageOpt;
 use yazi_macro::relay;
-use yazi_proxy::{ConfirmProxy, InputProxy, NotifyProxy, WhichProxy};
+use yazi_proxy::{ConfirmProxy, InputProxy, NotifyProxy, PickProxy, WhichProxy};
 use yazi_shared::{Debounce, Layer};
 use yazi_widgets::input::{InputOpt, InputStream};
 
 use super::Utils;
 
 impl Utils {
+	pub(super) fn pick(lua: &Lua) -> mlua::Result<Function> {
+		lua.create_async_function(|lua, options: Table| async move {
+			if runtime!(lua)?.is_blocking() {
+				return Err("Cannot call `ya.pick()` while main thread is blocked".into_lua_err());
+			}
+
+			let choice = PickProxy::show(PickCfg {
+				title: options.raw_get("title")?,
+				items: options.raw_get("items")?,
+				position: options.raw_get("pos")?,
+			}).await;
+			Ok(choice.map(|i| i + 1))
+		})
+	}
+
 	pub(super) fn which(lua: &Lua) -> mlua::Result<Function> {
 		lua.create_async_function(|lua, t: Table| async move {
 			if runtime!(lua)?.is_blocking() {

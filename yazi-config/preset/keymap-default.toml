@@ -6,18 +6,20 @@
 [mgr]
 
 keymap = [
-	{ on = "<Esc>", run = "escape",             desc = "Exit visual mode, clear selection, or exit view" },
-	{ on = "<C-[>", run = "escape",             desc = "Exit visual mode, clear selection, or exit view" },
+	{ on = "<Esc>", run = "plugin --mode=sync molune escape", desc = "Cancel move, dismiss mode, or go to parent" },
+	{ on = "<C-[>", run = "plugin --mode=sync molune escape", desc = "Cancel move, dismiss mode, or go to parent" },
 	{ on = "q",     run = "quit",               desc = "Quit the process" },
 	{ on = "Q",     run = "quit --no-cwd-file", desc = "Quit without outputting cwd-file" },
 	{ on = "<C-c>", run = "close",              desc = "Close the current tab, or quit if it's last" },
 	{ on = "<C-z>", run = "suspend",            desc = "Suspend the process" },
 
 	# Hop around
+	{ on = "w",      run = 'plugin --mode=sync molune "move up"', desc = "Move up or go to parent from the first grid item" },
+	{ on = "s",      run = 'plugin --mode=sync molune "move down"', desc = "Move down" },
 	{ on = "k",      run = "arrow prev", desc = "Previous file" },
 	{ on = "j",      run = "arrow next", desc = "Next file" },
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous file" },
-	{ on = "<Down>", run = "arrow next", desc = "Next file" },
+	{ on = "<Up>",   run = 'plugin --mode=sync molune "move up"', desc = "Move up or go to parent from the first grid item" },
+	{ on = "<Down>", run = 'plugin --mode=sync molune "move down"', desc = "Move down" },
 
 	{ on = [ "g", "g" ], run = "arrow top", desc = "Go to top" },
 	{ on = "G",          run = "arrow bot", desc = "Go to bottom" },
@@ -35,14 +37,20 @@ keymap = [
 	{ on = "<PageDown>",   run = "arrow 100%",  desc = "Move cursor down one page" },
 
 	# Navigation
+	{ on = "<Backspace>", run = "leave", desc = "Go to parent folder" },
+	{ on = "a", run = 'plugin --mode=sync molune "move left"', desc = "Move left or go to parent folder" },
+	{ on = "d", run = 'plugin --mode=sync molune "move right"', desc = "Move right" },
+	{ on = "<A-Left>",  run = "back", desc = "Go back" },
+	{ on = "<A-Right>", run = "forward", desc = "Go forward" },
+	{ on = "<C-l>", run = "cd --interactive", desc = "Go to a path" },
 	{ on = "h", run = "leave", desc = "Back to the parent directory" },
 	{ on = "l", run = "enter", desc = "Enter the child directory" },
 
-	{ on = "<Left>",  run = "leave", desc = "Back to the parent directory" },
-	{ on = "<Right>", run = "enter", desc = "Enter the child directory" },
+	{ on = "<Left>",  run = 'plugin --mode=sync molune "move left"', desc = "Move left or go to parent folder" },
+	{ on = "<Right>", run = 'plugin --mode=sync molune "move right"', desc = "Move right" },
 
 	{ on = "H", run = "back",    desc = "Back to previous directory" },
-	{ on = "L", run = "forward", desc = "Forward to next directory" },
+	{ on = "L", run = "plugin molune view", desc = "Choose listing view" },
 
 	# Toggle
 	{ on = "<Space>", run = [ "toggle", "arrow 1" ], desc = "Toggle the current selection state" },
@@ -57,36 +65,40 @@ keymap = [
 	{ on = "K", run = "seek -5", desc = "Seek up 5 units in the preview" },
 	{ on = "J", run = "seek 5",  desc = "Seek down 5 units in the preview" },
 
-	# Spotting
-	{ on = "<Tab>", run = "spot", desc = "Spot hovered file" },
+	# Places
+	{ on = "<Tab>",   run = "plugin molune pin-next", desc = "Next pinned folder" },
+	{ on = "<S-Tab>", run = "plugin molune pin-prev", desc = "Previous pinned folder" },
+	{ on = "<C-o>",   run = "spot", desc = "Inspect hovered file" },
 
 	# Operation
+	{ on = "M", run = "plugin molune move-to", desc = "Stage items for move or move them here" },
+	{ on = "<A-M>", run = "plugin molune move-path", desc = "Preview and confirm a move to a path" },
+	{ on = "C", run = "yank", desc = "Copy selected files" },
+	{ on = "<F2>", run = "rename --cursor=before_ext", desc = "Rename selected files" },
+	{ on = "<Delete>", run = "remove", desc = "Move selected files to Trash" },
+	{ on = "<C-n>", run = "create", desc = "Create a file or folder (end folder names with /)" },
+	{ on = "<C-S-v>", run = "plugin molune paste-image", desc = "Paste a clipboard image directly" },
 	{ on = "o",         run = "open",                        desc = "Open selected files" },
-	{ on = "O",         run = "open --interactive",          desc = "Open selected files interactively" },
-	{ on = "<Enter>",   run = "open",                        desc = "Open selected files" },
+	{ on = "<Enter>", run = "plugin molune open", desc = "Select or open the focused item" },
 	{ on = "<S-Enter>", run = "open --interactive",          desc = "Open selected files interactively" },
-	{ on = "y",         run = "yank",                        desc = "Yank selected files (copy)" },
-	{ on = "x",         run = "yank --cut",                  desc = "Yank selected files (cut)" },
-	{ on = "p",         run = "paste",                       desc = "Paste yanked files" },
-	{ on = "P",         run = "paste --force",               desc = "Paste yanked files (overwrite if the destination exists)" },
+	{ on = "P", run = "plugin molune paste", desc = "Paste files or clipboard image" },
 	{ on = "-",         run = "link",                        desc = "Symlink the absolute path of yanked files" },
 	{ on = "_",         run = "link --relative",             desc = "Symlink the relative path of yanked files" },
 	{ on = "<C-->",     run = "hardlink",                    desc = "Hardlink yanked files" },
 	{ on = "Y",         run = "unyank",                      desc = "Cancel the yank status" },
-	{ on = "X",         run = "unyank",                      desc = "Cancel the yank status" },
-	{ on = "d",         run = "remove",                      desc = "Trash selected files" },
-	{ on = "D",         run = "remove --permanently",        desc = "Permanently delete selected files" },
-	{ on = "a",         run = "create",                      desc = "Create a file (ends with / for directories)" },
+	{ on = "X", run = "yank --cut", desc = "Cut selected files" },
+	{ on = "D", run = "remove --permanently", desc = "Delete selected files" },
 	{ on = "A",         run = "bulk_create",                 desc = "Bulk create files" },
-	{ on = "r",         run = "rename --cursor=before_ext",  desc = "Rename selected file(s)" },
 	{ on = ";",         run = "shell --interactive",         desc = "Run a shell command" },
 	{ on = ":",         run = "shell --block --interactive", desc = "Run a shell command (block until finishes)" },
 	{ on = ".",         run = "hidden toggle",               desc = "Toggle the visibility of hidden files" },
-	{ on = "s",         run = "plugin fd",                   desc = "Search files by name via fd" },
-	{ on = "S",         run = "plugin rg",                   desc = "Search files by content via ripgrep" },
 	{ on = "<C-s>",     run = "escape --search",             desc = "Cancel the ongoing search" },
+	{ on = [ "g", "s" ], run = "plugin fd", desc = "Search files by name" },
+	{ on = [ "g", "r" ], run = "plugin rg", desc = "Search file contents" },
+	{ on = [ "g", "z" ], run = "plugin zoxide", desc = "Jump to a recent directory" },
 	{ on = "z",         run = "plugin fzf",                  desc = "Jump to a file/directory via fzf" },
-	{ on = "Z",         run = "plugin zoxide",               desc = "Jump to a directory via zoxide" },
+	{ on = "Z", run = "plugin molune zip", desc = "Create ZIP archive" },
+	{ on = "<A-Z>", run = "plugin molune zip-password", desc = "Create encrypted ZIP archive" },
 
 	# Linemode
 	{ on = [ "m", "s" ], run = "linemode size",        desc = "Linemode: size" },
@@ -137,6 +149,8 @@ keymap = [
 	{ on = [ "g", "f" ],       run = "follow",           desc = "Follow hovered symlink" },
 
 	# Tabs
+	{ on = "<C-t>", run = "tab_create --current", desc = "Open a new tab" },
+	{ on = "<C-w>", run = "close", desc = "Close the current tab" },
 	{ on = [ "t", "t" ], run = "tab_create --current",     desc = "Create a new tab in CWD" },
 	{ on = [ "t", "r" ], run = "tab_rename --interactive", desc = "Rename current tab" },
 
@@ -157,9 +171,10 @@ keymap = [
 	{ on = "}", run = "tab_swap 1",  desc = "Swap current tab with next tab" },
 
 	# Tasks
-	{ on = "w", run = "tasks:show", desc = "Show task manager" },
+	{ on = "<C-j>", run = "tasks:show", desc = "Show task manager" },
 
 	# Help
+	{ on = "S", run = "help", desc = "Show shortcuts" },
 	{ on = "~",    run = "help", desc = "Open help" },
 	{ on = "<F1>", run = "help", desc = "Open help" },
 ]

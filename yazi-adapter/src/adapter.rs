@@ -45,6 +45,14 @@ impl Adapter {
 		driver.image_show(path, max).await
 	}
 
+	pub async fn splash_show<P: Into<PathBuf>>(&self, path: P, area: Rect) -> Result<()> {
+		let driver = Drivers::matches(&EMULATOR);
+		if !driver.needs_ueberzug() {
+			self.driver.get_or_init(|| driver).image_show(path, area).await?;
+		}
+		Ok(())
+	}
+
 	pub fn image_hide(&self) -> Result<()> {
 		let Some(area) = self.shown.replace(None) else { return Ok(()) };
 		match self.driver.get() {

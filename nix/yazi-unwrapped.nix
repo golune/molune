@@ -60,10 +60,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   postInstall = ''
-    installShellCompletion --cmd yazi \
-      --bash ./assets/completions/yazi.bash \
-      --fish ./assets/completions/yazi.fish \
-      --zsh  ./assets/completions/_yazi
+    installShellCompletion --cmd molune \
+      --bash ./assets/completions/molune.bash \
+      --fish ./assets/completions/molune.fish \
+      --zsh  ./assets/completions/_molune
 
     installShellCompletion --cmd ya \
       --bash ./assets/completions/ya.bash \
@@ -73,7 +73,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # Resize logo
     for RES in 16 24 32 48 64 128 256; do
       mkdir -p $out/share/icons/hicolor/"$RES"x"$RES"/apps
-      magick assets/logo.png -resize "$RES"x"$RES" $out/share/icons/hicolor/"$RES"x"$RES"/apps/yazi.png
+      magick assets/molune.png -resize "$RES"x"$RES" -background none -gravity center \
+        -extent "$RES"x"$RES" $out/share/icons/hicolor/"$RES"x"$RES"/apps/molune.png
     done
 
     installManPage ${finalAttrs.passthru.srcs.man_src}/yazi{.1,-config.5}
@@ -96,6 +97,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
     description = "Blazing fast terminal file manager written in Rust, based on async I/O";
     homepage = "https://github.com/sxyazi/yazi";
     license = lib.licenses.mit;
-    mainProgram = "yazi";
+    mainProgram = "molune";
   };
 })

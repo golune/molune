@@ -49,6 +49,7 @@ impl Default for Loader {
 			("mime.local".into(), preset!("plugins/mime-local").into()),
 			("mime.remote".into(), preset!("plugins/mime-remote").into()),
 			("mime.trash".into(), preset!("plugins/mime-trash").into()),
+			("molune".into(), preset!("plugins/molune").into()),
 			("multi".into(), preset!("plugins/multi").into()),
 			("noop".into(), preset!("plugins/noop").into()),
 			("pdf".into(), preset!("plugins/pdf").into()),

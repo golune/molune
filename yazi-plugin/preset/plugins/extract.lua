@@ -20,29 +20,29 @@ end
 function M:setup()
 	ps.sub_remote("extract", function(args)
 		for i, arg in ipairs(args) do
-			ya.async(function()
-				local from = Url(arg)
-
-				local me = self:new(from, from.parent, #args == 1)
-				local task = me:task(i == 1)
-
-				local ok, dest = pcall(me.run, me)
-				local cleaned, err = me:cleanup()
-				if not cleaned then
-					task:progress { failed = 1 }
-					task:fail(tostring(err))
-				elseif not ok then
-					task:progress { failed = 1 }
-					task:fail(tostring(dest))
-				elseif dest then
-					task:progress { succeeded = 1 }
-					task:succeed { dest }
-				else
-					task:cancel()
-				end
-			end)
+			ya.async(function() self:extract(Url(arg), #args == 1, i == 1) end)
 		end
 	end)
+end
+
+function M:extract(from, noisy, track)
+	local me = self:new(from, from.parent, noisy)
+	local task = me:task(track)
+
+	local ok, dest = pcall(me.run, me)
+	local cleaned, err = me:cleanup()
+	if not cleaned then
+		task:progress { failed = 1 }
+		task:fail(tostring(err))
+	elseif not ok then
+		task:progress { failed = 1 }
+		task:fail(tostring(dest))
+	elseif dest then
+		task:progress { succeeded = 1 }
+		task:succeed { dest }
+	else
+		task:cancel()
+	end
 end
 
 function M:task(track)

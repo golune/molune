@@ -1,4 +1,4 @@
-name: yazi
+name: molune
 base: core24
 adopt-info: yazi
 summary: Blazing fast terminal file manager written in Rust, based on async I/O.
@@ -14,8 +14,8 @@ platforms:
   arm64:
 
 apps:
-  yazi:
-    command: yazi
+  molune:
+    command: molune
     environment:
       PATH: $SNAP/bin:$SNAP/usr/bin:$PATH
   ya:
@@ -26,7 +26,7 @@ apps:
 parts:
   yazi:
     plugin: rust
-    source: https://github.com/sxyazi/yazi.git
+    source: .
     stage-snaps:
       - jq
     stage-packages:
@@ -44,7 +44,7 @@ parts:
       - zoxide
     override-build: |
       cargo xtask install --bin-dir "$CRAFT_PART_INSTALL"
-      craftctl set version="v$("$CRAFT_PART_INSTALL/yazi" --version | sed -nE 's/^\s+Version:\s+//p' | sed -E 's/[ ()]+/-/g; s/-+$//')"
+      craftctl set version="v$("$CRAFT_PART_INSTALL/molune" --version | sed -nE 's/^\s+Version:\s+//p' | sed -E 's/[ ()]+/-/g; s/-+$//')"
     build-attributes:
       - enable-patchelf
     organize:

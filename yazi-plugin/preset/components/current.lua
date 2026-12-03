@@ -2,11 +2,16 @@ Current = {
 	_id = "current",
 }
 
+function Current.columns(area)
+	return area.h >= 3 and area.w >= 10 and math.max(1, area.w // 16) or 0
+end
+
 function Current:new(area, tab)
 	return setmetatable({
 		_area = area,
 		_tab = tab,
 		_folder = tab.current,
+		_columns = tab.pref.linemode == "grid" and Current.columns(area) or 0,
 	}, { __index = self })
 end
 
@@ -27,7 +32,48 @@ end
 
 function Current:reflow() return { self } end
 
+function Current:grid_page()
+	local limit = self._area.h // 3 * self._columns
+	return self._folder.cursor // limit * limit, limit
+end
+
+function Current:grid()
+	local area, columns = self._area, self._columns
+	local files = self._folder.files
+	if #files == 0 then
+		return self:empty()
+	end
+
+	local start, limit = self:grid_page()
+	local width, elements = area.w // columns, {}
+	for i = 0, math.min(limit, #files - start) - 1 do
+		local file = files[start + i + 1]
+		local tile = ui.Rect { x = area.x + i % columns * width, y = area.y + i // columns * 3, w = width, h = 2 }
+		local style = file.is_hovered and th.indicator.current or ui.Style()
+		local mark = Marker:style(file)
+		local name = ui.truncate(ui.printable(file.name), { max = width - 2 })
+		local icon = th.icon:match(file, { hovered = file.is_hovered })
+		local glyph = icon and icon.text or (file.stat.is_dir and "󰉋" or "󰈙")
+		local span = ui.Span(ui.truncate(glyph, { max = width - 2 }))
+		if icon and not file.is_hovered then
+			span:style(icon.style)
+		end
+
+		elements[#elements + 1] = ui.Fill(tile):style(style)
+		elements[#elements + 1] = ui.Line(span):area(tile { h = 1 }):align(ui.Align.CENTER)
+		elements[#elements + 1] = ui.Line(name):area(tile { y = tile.y + 1, h = 1 }):align(ui.Align.CENTER)
+		if mark then
+			elements[#elements + 1] = ui.Bar(ui.Edge.LEFT):area(tile):style(mark):symbol(th.mgr.marker_symbol)
+		end
+	end
+	ya.iter(Dnd:new(area):redraw()):into(elements)
+	return elements
+end
+
 function Current:redraw()
+	if self._columns > 0 then
+		return self:grid()
+	end
 	local files = self._folder.window
 	if #files == 0 then
 		return self:empty()
@@ -59,13 +105,24 @@ function Current:click(event, up)
 		return ya.emit("forward", {})
 	end
 
-	local y = event.y - self._area.y + 1
-	if self._folder.window[y] then
-		Entity:new(self._folder.window[y]):click(event, up)
+	local row = event.y - self._area.y
+	local file
+	if self._columns > 0 then
+		local start, limit = self:grid_page()
+		local column = (event.x - self._area.x) // (self._area.w // self._columns)
+		local index = row // 3 * self._columns + column
+		if column < self._columns and index < limit and row % 3 < 2 then
+			file = self._folder.files[start + index + 1]
+		end
+	else
+		file = self._folder.window[row + 1]
+	end
+	if file then
+		Entity:new(file):click(event, up)
 	end
 end
 
-function Current:scroll(event, step) ya.emit("arrow", { step }) end
+function Current:scroll(event, step) ya.emit("arrow", { step * math.max(1, self._columns) }) end
 
 function Current:touch(event, step) end
 

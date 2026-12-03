@@ -8,10 +8,12 @@ Status = {
 	_left = {
 		{ "mode", id = 1, order = 1000 },
 		{ "length", id = 2, order = 2000 },
+		{ "move", id = 8, order = 2500 },
 		{ "name", id = 3, order = 3000 },
 	},
 	_right = {
 		{ "perm", id = 4, order = 1000 },
+		{ "shortcuts", id = 7, order = 4000 },
 		{ "percent", id = 5, order = 2000 },
 		{ "position", id = 6, order = 3000 },
 	},
@@ -53,9 +55,22 @@ function Status:length()
 
 	local style = self:style()
 	return ui.Line {
-		ui.Span(" " .. ya.readable_size(len) .. " "):style(style.alt),
+		ui.Span(" " .. (self._tab.pref.linemode == "grid" and string.format("%d items", #self._current.files)
+			or ya.readable_size(len)) .. " "):style(style.alt),
 		ui.Span(th.status.sep_left.close):fg(style.alt:bg()),
 	}
+end
+
+function Status:move()
+	local hint = require("molune"):move_hint()
+	if hint ~= "" then
+		return ui.Span(hint):style(th.mgr.cwd)
+	end
+	local hovered = self._current.hovered
+	if self._area.w >= 90 and hovered and not rt.args.chooser_file then
+		return hovered:is_selected() and " Enter: Open " or " Enter: Select "
+	end
+	return ""
 end
 
 function Status:name()
@@ -148,7 +163,16 @@ function Status:redraw()
 end
 
 -- Mouse events
-function Status:click(event, up) end
+function Status:shortcuts()
+	return self._area.w >= 70 and "  Shortcuts  " or ""
+end
+
+function Status:click(event, up)
+	local width = ui.width(self:shortcuts())
+	if not up and event.is_left and width > 0 and event.x >= self._area.right - width then
+		ya.emit("help", {})
+	end
+end
 
 function Status:scroll(event, step) end
 

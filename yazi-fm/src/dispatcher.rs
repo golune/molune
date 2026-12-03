@@ -1,9 +1,10 @@
 use anyhow::Result;
+use ratatui_core::layout::{Margin, Position};
 use yazi_actor::act;
 use yazi_core::Ctx;
 use yazi_macro::{emit, warn};
-use yazi_shared::event::{ActionCow, Event};
-use yazi_term::event::{ClipboardEvent, DndEvent, Event as TermEvent, KeyEvent, MouseEvent};
+use yazi_shared::{Layer, event::{ActionCow, Event}};
+use yazi_term::event::{ClipboardEvent, DndEvent, Event as TermEvent, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 
 use crate::{Executor, Router, app::App};
 
@@ -61,6 +62,32 @@ impl<'a> Dispatcher<'a> {
 	}
 
 	fn dispatch_mouse(&mut self, mouse: MouseEvent) -> Result<()> {
+		if self.app.core.layer() == Layer::Pick {
+			let (x, y) = mouse.coordinates();
+			let cx = &mut Ctx::active(&mut self.app.core);
+			let area = cx.mgr.area(cx.pick.position);
+			let position = Position { x, y };
+
+			match mouse.kind {
+				MouseEventKind::Down(MouseButton::Left) if area.inner(Margin::new(1, 1)).contains(position) => {
+					let row = usize::from(y - area.y - 1);
+					let index = cx.pick.window().nth(row).map(|(index, _)| index);
+					if let Some(index) = index {
+						cx.pick.cursor = index;
+						act!(pick:close, cx, true)?;
+					}
+				}
+				MouseEventKind::ScrollUp if area.contains(position) => {
+					act!(pick:arrow, cx, -1isize)?;
+				}
+				MouseEventKind::ScrollDown if area.contains(position) => {
+					act!(pick:arrow, cx, 1isize)?;
+				}
+				_ => {}
+			}
+			return Ok(());
+		}
+
 		let cx = &mut Ctx::active(&mut self.app.core);
 		act!(app:mouse, cx, mouse).map(drop)
 	}

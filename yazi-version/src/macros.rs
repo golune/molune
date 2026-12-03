@@ -8,7 +8,10 @@ macro_rules! setup {
 		{
 			let name = match env!("CARGO_PKG_NAME") {
 				"yazi-cli" => "Ya",
-				"yazi-fm" => "Yazi",
+				"yazi-fm" => match option_env!("CARGO_BIN_NAME") {
+					Some("yazi") => "Yazi",
+					_ => "Molune",
+				},
 				s => s,
 			};
 

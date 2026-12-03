@@ -1,15 +1,22 @@
+use std::collections::BTreeMap;
+
 use anyhow::Result;
 use arc_swap::ArcSwap;
 use serde::{Deserialize, Deserializer, de};
 use yazi_codegen::{DeserializeOver, DeserializeOver2};
-use yazi_fs::{SortBy, SortFallback};
+use yazi_fs::{SortBy, SortFallback, engine::local, path::{clean_url, expand_url}};
+use yazi_shared::url::{UrlBuf, UrlCow, UrlLike};
 use yazi_shim::{arc_swap::IntoPointee, cell::SyncCell};
 
 use super::{MgrRatio, MouseEvents};
 
 #[derive(Debug, Deserialize, DeserializeOver, DeserializeOver2)]
 pub struct Mgr {
-	pub ratio: SyncCell<MgrRatio>,
+	pub ratio:          SyncCell<MgrRatio>,
+	pub pinned_folders: Vec<String>,
+
+	pub confirm_delete:    bool,
+	pub confirm_delete_in: BTreeMap<String, bool>,
 
 	// Sorting
 	pub sort_by:        SyncCell<SortBy>,
@@ -26,6 +33,14 @@ pub struct Mgr {
 	pub show_symlink: SyncCell<bool>,
 	pub scrolloff:    SyncCell<u8>,
 	pub mouse_events: SyncCell<MouseEvents>,
+}
+
+impl Mgr {
+	pub fn folder_url(path: &str) -> Option<UrlBuf> {
+		let url = expand_url(UrlCow::try_from(path).ok()?);
+		let url = if url.is_regular() { local::try_absolute(url)? } else { url };
+		url.is_absolute().then(|| clean_url(url))
+	}
 }
 
 fn deserialize_linemode<'de, D>(deserializer: D) -> Result<ArcSwap<String>, D::Error>

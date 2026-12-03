@@ -1,3 +1,61 @@
+# Molune
+
+Molune is an MIT-licensed fork of Yazi with a two-pane terminal layout. Places are on the left, with a clickable breadcrumb toolbar above the icon grid. Hidden files are visible by default. Run it from this checkout with `cargo run -p yazi-fm --bin molune`. Set `EDITOR=nvim` to open text files in Neovim from standalone Molune.
+
+| Shortcut | Action |
+| --- | --- |
+| Tab / Shift+Tab | Cycle through pinned folders. Click a Place to jump to it. |
+| W / ↑ | Move up. Go to the parent folder at the first grid item. |
+| S / ↓ | Move down. |
+| A / ← | Move to the previous grid item. Go to the parent folder at the first item or in list views. |
+| Backspace | Go to the parent folder in any view. |
+| Esc | Cancel a staged move, dismiss the active mode, or go to the parent folder. |
+| D / → | Move to the next grid item or enter the hovered folder in list views. |
+| Enter | Select the focused item. Press Enter on it again to open it, extract a ZIP, or run an executable. |
+| Shift+M | Stage the selection or focused item. Navigate to the destination and press Shift+M again. |
+| Shift+Alt+M | Enter a destination path, then review the items and destination before confirming. |
+| Shift+C / Shift+X / Shift+P | Copy, cut, or paste. With no pending file copy or cut, Shift+P saves a clipboard image. |
+| Ctrl+Shift+V | Paste an image directly when the terminal forwards this shortcut. |
+| Shift+D / Delete | Permanently delete or move to Trash. |
+| Shift+Z / Shift+Alt+Z | Archive the hovered file or folder, with AES-256 encryption and two password prompts on Shift+Alt+Z. |
+| Shift+L | Open the view picker. Click a view or use ↑/↓ and Enter. |
+| F2 / Shift+S | Rename or see all shortcuts. |
+
+The explorer follows the terminal palette. Click the view label in the toolbar to change listings, or click Shortcuts in the status bar to open help. The grid fits Nerd Font glyphs to the terminal’s cell size.
+
+The startup splash follows the terminal palette and detects the terminal’s image capabilities. It supports Kitty graphics, Sixel, and iTerm2 graphics where available, with a text treatment for other terminals. Sixel encoding is built in.
+
+ZIP creation and extraction use `7zz` or `7z`. Clipboard paste accepts PNG, JPEG, WebP, and GIF from `wl-paste` on Wayland, `xclip` on X11, or a terminal that sends MIME clipboard data.
+
+Add these settings to your existing `yazi.toml` to customize Places and permanent-delete prompts.
+
+```toml
+[mgr]
+pinned_folders = ["~", "~/Projects", "~/Downloads"]
+confirm_delete = true
+
+[mgr.confirm_delete_in]
+"~/Downloads" = false
+```
+
+Each override applies to files directly in that folder. For a selection spanning several folders, Molune asks for confirmation if any selected item requires it. Use `ratio = [1, 4, 3]` under `[mgr]` to show the optional preview pane.
+
+Click a file or folder to select it. Double-click to open it. Ctrl-click adds or removes an item from the selection. Grid and list views use the same gestures. Within a tab, Molune remembers each visited folder’s view and focused item while that folder is in history.
+
+## Neovim and LazyVim
+
+Run the user-local installer from the checkout. It builds Molune and installs a namespaced adapter based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim), with its license and upstream revision bundled alongside the plugin.
+
+```sh
+./scripts/install-nvim.sh
+```
+
+The installer detects a typical LazyVim setup. Use `--lazyvim` to install a [lazy.nvim plugin spec](https://www.lazyvim.org/configuration/plugins) or `--native` to use Neovim’s built-in package loader. Both modes install per user and honor `NVIM_APPNAME` and the XDG config and data paths.
+
+Run `:Molune` to start at the current file or `:Molune cwd` to start in Neovim’s working directory. The LazyVim spec also maps `<leader>fm`. The first entry under Places is the file’s nearest Git root or Neovim’s working directory when there is no Git root.
+
+Inside Neovim, Enter descends into a focused directory or returns the focused file to the editor. Use Space to select several items and Enter to return the selection. The adapter uses its own Lua namespace, command, config directory, and file event socket, so the upstream Yazi plugin can run alongside it. The editor profile reads `molune/yazi.toml` under your XDG config directory. Use `:checkhealth molune` after opening it once.
+
 <div align="center">
 	<sup>Special thanks to:</sup><br>
 

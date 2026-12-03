@@ -89,7 +89,10 @@ pub(super) fn redraw(lua: &Lua) -> mlua::Result<Value> {
 
 		let mut layout = LAYOUT.get();
 		match &*id.as_bytes() {
-			b"current" => layout.current = *c.raw_get::<Rect>("_area")?,
+			b"current" => {
+				layout.current = *c.raw_get::<Rect>("_area")?;
+				layout.columns = c.raw_get::<Option<u16>>("_columns")?.unwrap_or_default();
+			}
 			b"preview" => layout.preview = *c.raw_get::<Rect>("_area")?,
 			b"progress" => layout.progress = *c.raw_get::<Rect>("_area")?,
 			_ => {}

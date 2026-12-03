@@ -4,18 +4,22 @@
 #:schema https://yazi-rs.github.io/schemas/yazi.json
 
 [mgr]
-ratio          = [ 1, 4, 3 ]
+ratio          = [ 1, 4, 0 ]
 sort_by        = "alphabetical"
 sort_sensitive = false
 sort_reverse 	 = false
 sort_dir_first = true
 sort_translit  = false
 sort_fallback  = "alphabetical"
-linemode       = "none"
-show_hidden    = false
+linemode       = "grid"
+show_hidden    = true
 show_symlink   = true
 scrolloff      = 5
 mouse_events   = [ "click", "scroll", "drag" ]
+
+pinned_folders = [ "~", "~/Desktop", "~/Documents", "~/Downloads", "~/Music", "~/Pictures", "~/Videos" ]
+confirm_delete = true
+confirm_delete_in = {}
 
 [preview]
 wrap            = "no"

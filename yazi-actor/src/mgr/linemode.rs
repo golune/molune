@@ -18,6 +18,7 @@ impl Actor for Linemode {
 
 		if form.new != *tab.pref.linemode {
 			tab.pref.linemode = form.new.into();
+			tab.current.linemode = Some(tab.pref.linemode.clone());
 			render!();
 		}
 

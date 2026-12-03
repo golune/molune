@@ -6,7 +6,7 @@ use yazi_shared::{id::Id, strand::StrandBuf};
 use yazi_shim::CompactString;
 
 #[derive(Debug, Default, Parser)]
-#[command(name = "yazi")]
+#[command(name = "molune")]
 #[command(after_help = "See https://yazi-rs.github.io/docs/quick-start for a quick starter.")]
 pub struct Args {
 	/// Set the current working entry
