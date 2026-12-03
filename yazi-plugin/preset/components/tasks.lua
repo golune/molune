@@ -106,6 +106,11 @@ function Tasks:status(snap)
 end
 
 function Tasks:progress_redraw(snap, y)
+	if snap.failed and snap.error and snap.error ~= "" then
+		local message = ui.printable(snap.error:gsub("%s+", " "))
+		return { ui.Line(ui.truncate(message, { max = self._area.w })):fg("red"):area(self._area { y = y, h = 1 }) }
+	end
+
 	local label, count, failed = self:progress(snap)
 	if not label then
 		return {

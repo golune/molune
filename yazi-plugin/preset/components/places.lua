@@ -1,4 +1,4 @@
-Places = { _id = "places" }
+Places = { _id = "places", devices = {} }
 
 local icons = {
 	Home = "⌂",
@@ -11,6 +11,9 @@ local icons = {
 }
 
 function Places.urls()
+	if Places._urls then
+		return Places._urls, Places._project
+	end
 	local urls = { table.unpack(rt.mgr.pinned_folders) }
 	local project = os.getenv("MOLUNE_PROJECT_ROOT")
 	if project and project ~= "" then
@@ -22,6 +25,7 @@ function Places.urls()
 		end
 		table.insert(urls, 1, project)
 	end
+	Places._urls, Places._project = urls, project
 	return urls, project
 end
 
@@ -36,9 +40,15 @@ function Places:new(area, tab)
 		end
 	end
 
-	local pinned_rows = math.max(0, area.h - 2)
-	local offset = math.max(0, index - pinned_rows)
-	return setmetatable({ _area = area, _urls = urls, _project = project, _index = index, _offset = offset }, { __index = self })
+	local devices = rt.mgr.show_devices and area.h >= 6
+	local network = rt.mgr.show_network and area.h >= 6
+	local device_rows = devices and math.min(#Places.devices, math.max(0, (area.h - 6) // 3)) or 0
+	local pinned_rows = math.max(0, area.h - 2 - device_rows - (devices and 1 or 0) - (network and 1 or 0))
+	local offset = math.min(math.max(0, #urls - pinned_rows), math.max(0, index - pinned_rows))
+	return setmetatable({
+		_area = area, _pins = urls, _project = project, _index = index, _offset = offset, _pinned_rows = pinned_rows,
+		_devices = devices, _device_rows = device_rows, _network = network,
+	}, { __index = self })
 end
 
 function Places:reflow() return { self } end
@@ -49,40 +59,63 @@ function Places:redraw()
 		return {}
 	end
 
-	local lines = { ui.Line(ui.Span(" Places"):style(th.mgr.cwd):bold(false)) }
-	for row = 1, area.h - 2 do
-		local i = row + self._offset
-		local pinned = self._urls[i]
-		if not pinned then
-			break
-		end
+	local function line(label) return ui.Line(ui.truncate(label, { max = area.w })) end
+	local function heading(label) return line(label):style(th.mgr.cwd):bold(false) end
 
-		local url = Url(pinned)
-		local path = ya.readable_path(pinned)
-		local name = pinned == self._project and "Project Root" or path == "~" and "Home" or url.name or path
-		local active = i == self._index
-		local label = (active and " › " or "   ") .. (icons[name] or "◇") .. " " .. ui.printable(name)
-		local line = ui.Line(ui.truncate(label, { max = area.w }))
-		lines[#lines + 1] = active and line:style(th.indicator.current) or line
+	local lines = { heading(" Places") }
+	for row = 1, self._pinned_rows do
+		local i = row + self._offset
+		local pinned = self._pins[i]
+		if pinned then
+			local url = Url(pinned)
+			local path = ya.readable_path(pinned)
+			local name = pinned == self._project and "Project Root" or path == "~" and "Home" or url.name or path
+			local active = i == self._index
+			local entry = line((active and " › " or "   ") .. (icons[name] or "◇") .. " " .. ui.printable(name))
+			lines[#lines + 1] = active and entry:style(th.indicator.current) or entry
+		else
+			lines[#lines + 1] = line("")
+		end
 	end
-	local elements = { ui.Text(lines):area(area) }
+
+	if self._devices then
+		lines[#lines + 1] = heading(" Devices ›")
+		for i = 1, self._device_rows do
+			local dev = Places.devices[i]
+			lines[#lines + 1] = line((dev.path and "   ● " or "   ○ ") .. ui.printable(dev.name))
+		end
+	end
+	if self._network then
+		lines[#lines + 1] = heading(" Network ›")
+	end
 	if area.h >= 2 then
-		local trash = ui.Line(ui.truncate("   󰩹 Trash", { max = area.w }))
-		elements[#elements + 1] = trash:area(area { y = area.y + area.h - 1, h = 1 })
+		lines[#lines + 1] = line("   󰩹 Trash")
 	end
-	return elements
+	return { ui.Text(lines):area(area) }
 end
 
 function Places:click(event, up)
-	if up or not event.is_left or event.y == self._area.y then
+	if up or not (event.is_left or event.is_right) then
 		return
 	end
 
-	if event.y == self._area.y + self._area.h - 1 then
+	local row = event.y - self._area.y
+	if row == self._area.h - 1 and row > 0 then
 		return ya.emit("plugin", { "trash" })
+	elseif row == self._area.h - 2 and self._network then
+		return ya.emit("plugin", { "locations", "network" })
 	end
 
-	local path = self._urls[event.y - self._area.y + self._offset]
+	local device = row - self._pinned_rows - 1
+	if self._devices and device == 0 then
+		return ya.emit("plugin", { "locations", "devices" })
+	elseif self._devices and device > 0 and device <= self._device_rows then
+		return ya.emit("plugin", { "locations", event.is_right and "manage" or "device", Places.devices[device].source })
+	elseif event.is_right or row < 1 or row > self._pinned_rows then
+		return
+	end
+
+	local path = self._pins[row + self._offset]
 	if not path then
 		return
 	end

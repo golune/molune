@@ -65,6 +65,9 @@ fn mgr() -> Composer<ComposerGet> {
 		let m = &YAZI.mgr;
 		match key {
 			b"ratio" => m.ratio.into_lua(lua)?,
+			b"show_devices" => m.show_devices.into_lua(lua)?,
+			b"show_network" => m.show_network.into_lua(lua)?,
+			b"search_backend" => lua.to_value_with(&m.search_backend, SER_OPT)?,
 			b"pinned_folders" => lua
 				.create_sequence_from(
 					m.pinned_folders.iter().filter_map(|p| Mgr::folder_url(p).map(|u| u.to_string())),

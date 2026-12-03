@@ -1,69 +1,154 @@
-# About Molune
+<div align="center">
+  <img src="assets/molune.png" width="112" alt="">
+  <h1>Molune</h1>
+  <p>A terminal file manager with a familiar desktop layout and a keyboard-first workflow.</p>
+  <p><a href="#installation">Install</a> · <a href="#everyday-use">Use</a> · <a href="#configuration">Configure</a> · <a href="#project-status">Project status</a></p>
+</div>
 
-Molune is an MIT-licensed fork of Yazi with a two-pane terminal layout. Places are on the left, with a clickable breadcrumb toolbar above the icon grid. Hidden files are visible by default. The `mo` companion handles plugins, shell completion, and commands sent to running Molune sessions.
+![Molune terminal file manager preview](molune-preview1.png)
 
-## Previews
+<details>
+<summary>View the second screenshot</summary>
 
-![First preview.](molune-preview1.png)
-![Second preview.](molune-preview2.png)
+![Additional Molune preview](molune-preview2.png)
+
+</details>
+
+## About
+
+Molune is an MIT-licensed fork of [Yazi](https://github.com/sxyazi/yazi). A Places sidebar, clickable breadcrumbs, and an icon grid put common file operations within reach of the mouse. Arrow keys and configurable shortcuts cover the same workflows, and the interface follows your terminal palette. Hidden files are visible by default.
+
+The project includes two executables.
+
+| Command | Purpose |
+| --- | --- |
+| `molune` | Browse, preview, organize, and transfer files. |
+| `mo` | Manage plugins, inspect the environment, and send commands to running Molune instances. |
 
 ## Installation
 
-**From source.** Install Rust 1.99 or later, Git, and your platform’s C toolchain. Build both commands from this checkout.
+### Source
+
+Install Rust 1.99 or newer, Git, and a C toolchain. From the checkout, install both executables.
 
 ```sh
+git clone --branch molune https://github.com/golune/molune.git
+cd molune
 cargo install --locked --path yazi-fm --bin molune
 cargo install --locked --path yazi-cli --bin mo
 ```
 
-Ensure `~/.cargo/bin` is on your `PATH`. To run directly from the checkout, use `cargo run --locked -p yazi-fm --bin molune`.
+If your shell cannot find the binaries, add `~/.cargo/bin` to your `PATH`. For development, run `cargo run --locked -p yazi-fm --bin molune` from the checkout.
 
-**Arch Linux and derivatives.** From the checkout, run `makepkg -si` as your regular user. The included PKGBUILD builds the `molune` branch and installs both commands, shell completions, and a desktop entry.
+### Arch Linux and derivatives
 
-**Nix.** Run `nix run github:golune/molune/molune` or install both commands with `nix profile install github:golune/molune/molune`. The flake exposes the wrapped `molune` and `molune-unwrapped` packages.
+Run `makepkg -si` from the checkout as your regular user. The [PKGBUILD](PKGBUILD) installs both commands, shell completions, and a desktop entry.
 
-Install `wl-clipboard` on Wayland or `xclip` on X11 for desktop clipboard images, and install 7-Zip for archives. A Nerd Font supplies file and folder icons. Set `EDITOR=nvim` to open text files in Neovim when running standalone.
+### Nix
 
-## Everyday controls
+```sh
+nix run github:golune/molune/molune
+nix profile install github:golune/molune/molune
+```
 
-# Molune
+The flake exposes a wrapped `molune` package with optional runtime tools and a smaller `molune-unwrapped` package for custom setups.
+
+### Optional tools
+
+| Tool | Enables |
+| --- | --- |
+| Nerd Font | File and folder icons in the terminal. |
+| `wl-clipboard` or `xclip` | Desktop clipboard images on Wayland or X11, respectively. |
+| 7-Zip (`7zz` or `7z`) | ZIP creation and extraction, including encrypted archives. |
+| UDisks2 | Mount and unmount actions for removable volumes on Linux. |
+| `fzf` | Optional fuzzy ranking for Shift+F, plus interactive fuzzy navigation. |
+| `fd`, `ripgrep`, `zoxide` | Recursive filename search, content search, and recent folders. |
+| FFmpeg, Poppler, ImageMagick | Additional preview formats. |
+
+## Everyday use
 
 | Shortcut | Action |
 | --- | --- |
-| Tab / Shift+Tab | Cycle through pinned folders. Click a Place to jump to it. |
-| W / ↑ | Move up. Go to the parent folder at the first grid item. |
-| S / ↓ | Move down. |
-| A / ← | Move to the previous grid item. Go to the parent folder at the first item or in list views. |
-| Backspace | Go to the parent folder in any view. |
-| Esc | Cancel a staged move, dismiss the active mode, or go to the parent folder. |
-| D / → | Move to the next grid item or enter the hovered folder in list views. |
-| Enter | Select the focused item. Press Enter on it again to open it, extract a ZIP, or run an executable. |
-| Shift+M | Stage the selection or focused item. Navigate to the destination and press Shift+M again. |
-| Shift+Alt+M | Enter a destination path, then review the items and destination before confirming. |
-| Shift+C / Shift+X / Shift+P | Copy, cut, or paste. With no pending file copy or cut, Shift+P prompts for an image filename. |
-| Ctrl+Shift+V | Paste an image directly when the terminal forwards this shortcut. |
-| Shift+D / Delete | Permanently delete / move to Trash. |
-| Right-click / Shift+F10 | Open context actions. Right-click blank space for folder actions and image paste. |
-| `g t` / Ctrl+Shift+Z | Open Trash / restore the selected or focused entries when in Trash. |
-| Shift+Z / Shift+Alt+Z | Archive the hovered file or folder, with AES-256 encryption and two password prompts on Shift+Alt+Z. |
-| Shift+L | Open the view picker. Click a view or use ↑/↓ and Enter. |
-| F2 / F6 / Shift+S | Rename, pick a sort order, or see all shortcuts. |
+| **Tab / Shift+Tab** | Cycle through pinned folders. |
+| **WASD / arrows** | Move through the grid. Left or Up at the first grid item opens its parent. |
+| **Backspace / Esc** | Backspace goes to the parent. Esc first dismisses the active mode or staged move. |
+| **Enter** | Select the focused item. Press again to open it, extract a ZIP, or run an executable. |
+| **Shift+C / Shift+X / Shift+P** | Copy, cut, and paste. With no pending file copy or cut, Shift+P checks for a clipboard image. |
+| **Shift+M / Shift+Alt+M** | Stage and confirm a local move, or enter and review a destination path. |
+| **Shift+N / (+)** | Choose File or Folder, then enter the new item’s name. |
+| **Shift+F** | Find a file or folder by name in the current directory. |
+| **F2 / F6 / Shift+L** | Rename, select a sort order, or change the listing view. |
+| **Delete / Shift+D** | Move to Trash or permanently delete, respectively. |
+| **Shift+Z / Shift+Alt+Z** | Create a ZIP or enter and confirm a password for AES-256 encryption. |
+| **Right-click / Shift+F10** | Open context actions. Right-click blank space for folder actions. |
+| **Shift+S / F1** | Open searchable shortcuts. |
+| **Ctrl+J** | Open Tasks. Enter inspects a task and **x** cancels it or dismisses its failure. |
+| **`g u` / `g n` / `g t`** | Open Devices, Network, or Trash. |
 
-The explorer follows the terminal palette. Click the view label in the toolbar to change listings, or click Shortcuts in the status bar to open help. The grid fits Nerd Font glyphs to the terminal’s cell size.
+Single-click selects, Ctrl-click adds or removes a selection, and double-click opens. Click the view label in the toolbar to change listings. Click the status bar’s task indicator to see active jobs or inspect failures. In Tasks, press **r** to retry a single failed file copy. If the destination already exists, the retry follows normal copy naming and preserves that file.
 
-The startup splash follows the terminal palette and detects the terminal’s image capabilities. It supports Kitty graphics, Sixel, and iTerm2 graphics where available, with a text treatment for other terminals. Sixel encoding is built in.
+### Create and find files
 
-ZIP creation and extraction use `7zz` or `7z`. Clipboard paste accepts PNG, JPEG, WebP, GIF, BMP, and TIFF from `wl-paste` on Wayland, `xclip` on X11, or a terminal that sends MIME clipboard data. The filename prompt selects the name before the extension. Type to replace it and press Enter to save. Existing files are protected from being overwritten.
+Click **(+)** in the top-right toolbar or press **Shift+N**. Choose **File** or **Folder** with WASD, the arrow keys, or the mouse, then enter a name such as `notes.txt` or `Drafts`. Existing items are preserved.
+
+Press **Shift+F**, enter part of a name, then choose a match with the arrow keys or mouse. Enter focuses the match in the file list. The search covers the entries shown in the current directory and respects the hidden-files setting and any active filter. Use `g s` for recursive filename search. The separate `/` find command still uses `n` and `g N` to jump to its next or previous match.
+
+The built-in search matches literal text and puts prefix matches first. To rank fuzzy matches, install `fzf` and set `search_backend = "fzf"` under `[mgr]`. Molune runs fzf in the background and shows its results in the same picker, best matches first. If fzf cannot run, Molune falls back to the built-in search.
+
+### Clipboard images
+
+Copy an image, navigate to the destination folder, then press **Shift+P**. The filename popup selects the part before the extension so you can type a name immediately. Press Enter to save or Ctrl+C to cancel. Molune preserves an existing file if you enter a matching name.
+
+If you have files queued for paste, choose **Paste image from clipboard** from the folder context menu. **Ctrl+Shift+V** also works when the terminal forwards that shortcut. PNG, JPEG, WebP, GIF, BMP, and TIFF are supported through desktop clipboard helpers or terminal MIME paste.
+
+### Moves and Trash
+
+Press **Shift+M**, navigate to the destination, and press **Shift+M** again. **Shift+Alt+M** opens a path prompt and displays the proposed destination before confirming. For SFTP, use Copy and Paste, then inspect the copied file before removing its original.
+
+Open **Trash** from Places to restore files to their original location. Right-click an entry and choose **Restore to original location**, or use **Ctrl+Shift+Z**. Permanent deletion has a separate shortcut and configurable confirmation.
+
+### Devices
+
+The **Devices** section shows removable volumes where the platform supplies partition information. Open a mounted volume by clicking its name. On Linux with UDisks2, click an unmounted volume to mount it, or right-click a mounted volume to unmount it. Use the **Devices** heading when the sidebar is too short to show every volume. The system manages mount permissions and reports busy volumes.
+
+### Network
+
+Enable **Network** under `[mgr]` in `molune.toml` and add a named entry to `vfs.toml` in the same config directory.
+
+```toml
+# molune.toml
+[mgr]
+show_network = true
+```
+
+```toml
+# vfs.toml
+[sftp.workbench]
+host = "files.example.org"
+port = 22
+user = "alex"
+# key_file = "/home/alex/.ssh/id_ed25519"
+# host_key = "SHA256:the-verified-server-key-fingerprint"
+```
+
+Molune can use your SSH agent. It checks a configured host-key fingerprint or your OpenSSH `known_hosts` file. Verify the host key through a trusted channel before saving it. Open Network, choose the connection, and use the same copy/paste and task UI as for local files. A remote directory such as `sftp://workbench//srv/shared` can also be added to `pinned_folders`. SFTP is the first supported network workflow in Places. SMB discovery and a peer-to-peer sharing service are outside the current feature set.
 
 ## Configuration
 
-On Linux and macOS, put these settings in `~/.config/molune/yazi.toml` (or `$XDG_CONFIG_HOME/molune/yazi.toml`). `YAZI_CONFIG_HOME` still takes an explicit config directory. To carry over existing preferences, copy the files you want from your Yazi config directory.
+Molune reads `molune.toml` from `$XDG_CONFIG_HOME/molune` (usually `~/.config/molune`) on Unix and from `%APPDATA%\molune\config` on Windows. Set `MOLUNE_CONFIG_HOME` to an absolute path to use a different directory. Keep `keymap.toml`, `theme.toml`, `vfs.toml`, and `init.lua` there as well.
+
+If your Molune directory already contains `yazi.toml`, rename it to `molune.toml` when convenient. Molune still reads the old filename in its own config directory when `molune.toml` is absent. If you previously used `YAZI_CONFIG_HOME` to point Molune elsewhere, set `MOLUNE_CONFIG_HOME` instead. Your upstream Yazi config directory stays separate.
 
 ```toml
 [mgr]
 pinned_folders = ["~", "~/Projects", "~/Downloads"]
 confirm_delete = true
 splash = true
+show_devices = true
+show_network = false
+history_files = 20000
+search_backend = "builtin"
+# ratio = [1, 4, 3] # Enable the optional preview pane.
 
 [mgr.confirm_delete_in]
 "~/Downloads" = false
@@ -73,28 +158,51 @@ linemode = "details"
 sort_by = "mtime"
 sort_reverse = true
 show_hidden = false
+
+[tasks]
+preload_without_preview = false
 ```
 
-Folder rules apply to the configured directory itself. A view chosen with Shift+L takes precedence while that folder remains in tab history. Delete overrides apply to files directly in that folder. For a selection spanning several folders, Molune asks for confirmation if any selected item requires it. Use `ratio = [1, 4, 3]` under `[mgr]` to show the optional preview pane or `splash = false` to open directly to your files. Molune skips previews and preloads while the preview pane is closed. Set `preload_without_preview = true` under `[tasks]` to keep background preloader plugins active with the pane closed.
+- Folder rules apply to the named directory. A manually selected view takes precedence while that folder is in tab history.
+- For a permanent delete spanning multiple folders, Molune asks for confirmation if any selected item requires it.
+- `history_files` controls the number of file entries to keep in cached directory listings per tab. Molune can remember the cursor and view for a folder while reloading its listing on the next visit.
+- With the preview pane closed, Molune skips preview work. Enable `preload_without_preview` if a plugin needs background preloading with the pane closed.
+- The animated splash supports Kitty graphics, Sixel, and iTerm2 graphics where available, with a text fallback. Set `splash = false` to go straight to your files.
 
-Click a file or folder to select it. Double-click to open it. Ctrl-click adds or removes an item from the selection. Grid and list views use the same gestures. Within a tab, Molune remembers each visited folder’s view and focused item while that folder is in history.
+Use [Yazi’s configuration documentation](https://yazi-rs.github.io/docs/configuration/overview) for inherited settings and plugin APIs. Use `mo --help` for commands specific to Molune’s companion executable.
 
 ## Neovim and LazyVim
 
-Run the user-local installer from the checkout. It builds Molune and installs a namespaced adapter based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim), with its license and upstream revision bundled alongside the plugin.
+Run the installer from the checkout.
 
 ```sh
 ./scripts/install-nvim.sh
 ```
 
-The installer detects a typical LazyVim setup. Use `--lazyvim` to install a [lazy.nvim plugin spec](https://www.lazyvim.org/configuration/plugins) or `--native` to use Neovim’s built-in package loader. Both modes install per user and honor `NVIM_APPNAME` and the XDG config and data paths.
+It installs a user-local adapter based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) and detects a typical LazyVim setup. Pass `--lazyvim` to generate a lazy.nvim spec or `--native` to use Neovim’s built-in package loader. Both modes honor `NVIM_APPNAME` and the XDG config and data paths.
 
-Run `:Molune` to start at the current file or `:Molune cwd` to start in Neovim’s working directory. The LazyVim spec also maps `<leader>fm`. The first entry under Places is the file’s nearest Git root or Neovim’s working directory when there is no Git root.
+- Use `:Molune` at the current file, `:Molune cwd` at Neovim’s working directory, or **`<leader>fm`** with the generated LazyVim spec.
+- **Project Root** in Places points to the nearest Git root or Neovim’s working directory.
+- Inside Neovim, **Enter** opens a folder or returns a file. Select several files with **Space** and use **Enter** to return the selection.
+- Run `:checkhealth molune` to check the installation. The adapter and upstream `:Yazi` can coexist. Set `EDITOR=nvim` to open text files from the standalone app.
 
-Inside Neovim, Enter descends into a focused directory or returns the focused file to the editor. Use Space to select several items and Enter to return the selection. The adapter uses its own Lua namespace, command, config directory, and file event socket, so the upstream Yazi plugin can run alongside it. The editor uses the same Molune configuration directory as the standalone app. Use `:checkhealth molune` after opening it once.
+## Project status
 
-## Yazi and licensing
+**Beta.** Molune is intended for daily local file management and editor workflows. Device handling and SFTP in Places are newer features and benefit from testing on different desktops, filesystems, and servers.
 
-Molune is built on [Yazi](https://github.com/sxyazi/yazi) and preserves its Lua plugin API and configuration file names. Yazi’s documentation covers [configuration](https://yazi-rs.github.io/docs/configuration/overview) and [preview dependencies](https://yazi-rs.github.io/docs/image-preview/).
+| Area | Current scope |
+| --- | --- |
+| Local workflows | Grid and list views, folder rules, staging and confirming moves, Trash, clipboard images, and archives. |
+| Editor integration | User-local Neovim and LazyVim installation with a separate Lua namespace and runtime. |
+| Devices | Removable-volume listing where supported by the platform, with UDisks2 actions on Linux. |
+| Network | Saved SFTP connections and explicit copies with host-key verification. |
+| Packaging | Source installation, Arch recipe, Nix flake, and release packaging assets. |
+| Performance | System allocator by default, a small splash asset, bounded cached listings and task logs, and progress updates driven by task activity. |
 
-Molune and Yazi are available under the [MIT license](LICENSE). See [LICENSE-ICONS](LICENSE-ICONS) for icon assets.
+In one debug run through 13 directories with 65,000 files, the default history limit lowered settled RSS from about 103 MiB to 93 MiB compared with an effectively uncapped history.
+
+For performance comparisons, record the build profile, terminal size and image protocol, directory contents, and whether previews are enabled. Debug and release measurements should be compared separately.
+
+## License
+
+Molune and Yazi are available under the [MIT license](LICENSE). See [LICENSE-ICONS](LICENSE-ICONS) for icon asset licensing.

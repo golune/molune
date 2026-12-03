@@ -134,10 +134,10 @@ function M.save_image(cwd, scope, mime, data, prompt)
 	end
 
 	if ok then
-		task:succeed { dest }
 		if prompt then
 			ya.notify { title = "Image saved", content = ui.printable(tostring(dest)), level = "info", timeout = 4 }
 		end
+		task:succeed { dest }
 	else
 		fs.remove_file(dest)
 		if prompt then

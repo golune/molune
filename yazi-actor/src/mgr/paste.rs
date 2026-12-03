@@ -1,8 +1,10 @@
+use std::time::Duration;
+
 use anyhow::Result;
-use yazi_core::Ctx;
+use yazi_core::{Ctx, notify::{MessageLevel, MessageOpt}};
 use yazi_macro::succ;
 use yazi_parser::mgr::PasteForm;
-use yazi_shared::data::Data;
+use yazi_shared::{data::Data, url::UrlLike};
 
 use crate::{Actor, act};
 
@@ -19,6 +21,15 @@ impl Actor for Paste {
 
 		let dest = tab.cwd();
 		if mgr.yanked.cut {
+			if dest.auth().kind.is_sftp() || mgr.yanked.urls().any(|url| url.auth().kind.is_sftp()) {
+				return act!(notify:push, cx, MessageOpt {
+					title: "Network transfer".into(),
+					content: "Use Copy and Paste for SFTP transfers.".into(),
+					level: MessageLevel::Warn,
+					timeout: Duration::from_secs(5),
+				});
+			}
+
 			cx.core.tasks.file_move(&mgr.yanked, dest, form.force);
 
 			mgr.tabs.iter_mut().for_each(|t| _ = t.selected.remove_many(mgr.yanked.urls()));

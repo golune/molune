@@ -1,4 +1,4 @@
-use std::{env, path::PathBuf, sync::{LazyLock, OnceLock}};
+use std::{env, io::ErrorKind, path::PathBuf, sync::{LazyLock, OnceLock}};
 
 use yazi_shim::Uzers;
 
@@ -32,8 +32,26 @@ impl Xdg {
 		&DIR
 	}
 
+	pub fn settings_path() -> PathBuf {
+		let dir = Self::config_dir();
+		let legacy = dir.join("yazi.toml");
+		if Self::profile() != "molune" {
+			return legacy;
+		}
+
+		let primary = dir.join("molune.toml");
+		if primary.symlink_metadata().is_err_and(|e| e.kind() == ErrorKind::NotFound)
+			&& legacy.symlink_metadata().is_ok()
+		{
+			legacy
+		} else {
+			primary
+		}
+	}
+
 	fn load_config_dir() -> PathBuf {
-		if let Some(p) = env::var_os("YAZI_CONFIG_HOME").map(PathBuf::from)
+		let override_var = if Self::profile() == "molune" { "MOLUNE_CONFIG_HOME" } else { "YAZI_CONFIG_HOME" };
+		if let Some(p) = env::var_os(override_var).map(PathBuf::from)
 			&& p.is_absolute()
 		{
 			return p;

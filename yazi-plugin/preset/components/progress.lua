@@ -41,7 +41,14 @@ function Progress:redraw()
 		percent = 0
 	end
 
-	label = label .. string.format("%d left", summary.total_tasks - summary.succeeded_tasks)
+	local active = summary.total_tasks - summary.succeeded_tasks - summary.failed_tasks
+	if summary.failed_tasks == 0 then
+		label = label .. string.format("%d left", active)
+	elseif active == 0 then
+		label = string.format("%d failed · Tasks", summary.failed_tasks)
+	else
+		label = string.format("%d left · %d failed", active, summary.failed_tasks)
+	end
 	return {
 		ui.Clear(self._area),
 		gauge:percent(percent):label(ui.Span(label):style(th.status.progress_label)),

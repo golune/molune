@@ -4,7 +4,7 @@ pub(crate) struct Preset;
 
 impl Preset {
 	pub(super) fn yazi() -> Result<Yazi, toml::de::Error> {
-		toml::from_str(&yazi_macro::config_preset!("yazi"))
+		toml::from_str(&yazi_macro::config_preset!("molune"))
 	}
 
 	pub(super) fn keymap() -> Result<Keymap, toml::de::Error> {

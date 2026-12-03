@@ -12,6 +12,7 @@ Header = {
 		{ "count", id = 1, order = 1000 },
 		{ "flags", id = 3, order = 1500 },
 		{ "view", id = 2, order = 2000 },
+		{ "create", id = 4, order = 3000 },
 	},
 }
 
@@ -89,6 +90,10 @@ function Header:view()
 	return ui.Span(" " .. (label or "View") .. " ▾ "):style(th.mgr.cwd)
 end
 
+function Header:create()
+	return ui.Span(" (+) "):style(th.mgr.cwd)
+end
+
 function Header:count()
 	local selected = #self._tab.selected
 	local yanked = selected > 0 and 0 or #cx.yanked
@@ -131,12 +136,22 @@ function Header:click(event, up)
 		return
 	end
 	local x = event.x - self._area.x
-	local view_width = ui.width(self:view())
-	if view_width > 0 and x >= self._area.w - view_width then
-		return ya.emit("plugin", { "molune", "view" })
+	local width = self._area.w
+	for i = #self._right, 1, -1 do
+		local action = self._right[i][1]
+		local span = (type(action) == "string" and self[action] or action)(self)
+		local left = width - ui.width(span)
+		if x >= left and x < width then
+			if action == "create" then
+				return ya.emit("plugin", { "molune", "new" })
+			elseif action == "view" then
+				return ya.emit("plugin", { "molune", "view" })
+			end
+			return
+		end
+		width = left
 	end
 
-	local width = self._area.w - self:children_redraw(self.RIGHT):width()
 	if width < 14 then
 		return
 	elseif x < 3 then

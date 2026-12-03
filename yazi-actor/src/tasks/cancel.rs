@@ -16,7 +16,7 @@ impl Actor for Cancel {
 	fn act(cx: &mut Ctx, _: Self::Form) -> Result<Data> {
 		let tasks = &mut cx.tasks;
 
-		let id = tasks.scheduler.ongoing.lock().get_id(tasks.cursor);
+		let id = tasks.snaps.get(tasks.cursor).map(|snap| snap.id);
 		if id.map(|id| tasks.scheduler.cancel(id, true)) != Some(true) {
 			succ!();
 		}

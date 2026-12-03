@@ -5,11 +5,13 @@ use yazi_shared::{event::{ActionCow, FromAction}, strand::StrandBuf};
 #[derive(Debug, Deserialize)]
 pub struct CreateForm {
 	#[serde(alias = "0", default)]
-	pub target: StrandBuf,
+	pub target:    StrandBuf,
 	#[serde(default)]
-	pub dir:    bool,
+	pub dir:       bool,
 	#[serde(default)]
-	pub force:  bool,
+	pub force:     bool,
+	#[serde(default)]
+	pub exclusive: bool,
 }
 
 impl<C> FromAction<C> for CreateForm {

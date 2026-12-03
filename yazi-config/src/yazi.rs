@@ -1,7 +1,9 @@
+use std::path::Path;
+
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use yazi_codegen::{DeserializeOver, DeserializeOver1};
-use yazi_fs::{Xdg, ok_or_not_found};
+use yazi_fs::ok_or_not_found;
 
 use crate::{mgr, open, opener, plugin, popup, preview, tasks, which};
 
@@ -20,9 +22,8 @@ pub struct Yazi {
 }
 
 impl Yazi {
-	pub(super) fn read() -> Result<String> {
-		let p = Xdg::config_dir().join("yazi.toml");
-		ok_or_not_found(std::fs::read_to_string(&p))
+	pub(super) fn read(p: &Path) -> Result<String> {
+		ok_or_not_found(std::fs::read_to_string(p))
 			.with_context(|| format!("Failed to read config {p:?}"))
 	}
 }

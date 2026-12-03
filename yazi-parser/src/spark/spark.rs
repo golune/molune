@@ -151,6 +151,7 @@ pub enum Spark<'a> {
 	TasksCancel(crate::VoidForm),
 	TasksClose(crate::VoidForm),
 	TasksInspect(crate::VoidForm),
+	TasksRetry(crate::VoidForm),
 	TasksOpenShellCompat(crate::tasks::ProcessOpenForm),
 	TasksProcessOpen(crate::tasks::ProcessOpenForm),
 	TasksShow(crate::VoidForm),
@@ -352,6 +353,7 @@ impl<'a> IntoLua for Spark<'a> {
 			Self::TasksCancel(b) => b.into_lua(lua),
 			Self::TasksClose(b) => b.into_lua(lua),
 			Self::TasksInspect(b) => b.into_lua(lua),
+			Self::TasksRetry(b) => b.into_lua(lua),
 			Self::TasksOpenShellCompat(b) => b.into_lua(lua),
 			Self::TasksProcessOpen(b) => b.into_lua(lua),
 			Self::TasksShow(b) => b.into_lua(lua),
@@ -385,6 +387,7 @@ try_from_spark!(
 	mgr:suspend,
 	mgr:unyank,
 	input:remember,
+	tasks:retry,
 	which:dismiss
 );
 

@@ -172,6 +172,13 @@ impl Folder {
 	#[inline]
 	pub(crate) fn invalidate(&mut self) { self.stale = true; }
 
+	pub(super) fn drop_listing(&mut self) {
+		self.retrace();
+		self.entries = Entries::new(YAZI.mgr.show_hidden.get());
+		self.stage = FolderStage::Loading;
+		self.stale = true;
+	}
+
 	pub fn take_refresh(&mut self) -> Op {
 		let file = self.file.clone();
 

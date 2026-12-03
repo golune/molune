@@ -35,7 +35,9 @@ impl Scheduler {
 		let task = ongoing.add(r#in);
 
 		self.behavior.update(task.id);
-		map(task)
+		let result = map(task);
+		self.progress_changed.notify_one();
+		result
 	}
 
 	fn add_hooked<T, R>(
@@ -79,6 +81,23 @@ impl Scheduler {
 		}
 
 		handle
+	}
+
+	pub fn retry_copy(&self, id: Id) -> bool {
+		let copy = {
+			let mut ongoing = self.ongoing.lock();
+			let Some(task) = ongoing.get_mut(id) else { return false };
+			let TaskProg::FileCopy(prog) = task.prog else { return false };
+			if !task.status().is_failed() || prog.collected != Some(true) || prog.failed_files != 1 {
+				return false;
+			}
+			let Some(copy) = task.retry_copy.take() else { return false };
+			copy
+		};
+
+		self.cancel(id, true);
+		self.file_copy(FileInCopy::new(copy.from, copy.to, copy.follow, false));
+		true
 	}
 
 	pub fn file_link(&self, mut r#in: FileInLink) {

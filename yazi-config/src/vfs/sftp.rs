@@ -13,6 +13,7 @@ pub struct ServiceSftp {
 	pub user:           String,
 	pub port:           u16,
 	pub password:       Option<String>,
+	pub host_key:       Option<String>,
 	#[serde(default, deserialize_with = "deserialize_path")]
 	pub key_file:       PathBuf,
 	pub key_passphrase: Option<String>,

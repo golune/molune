@@ -2,6 +2,7 @@
   lib,
   formats,
   stdenv,
+  udisks2,
   wl-clipboard,
   xclip,
   runCommand,
@@ -52,13 +53,14 @@ let
     zoxide
     imagemagick
     chafa
-  ] ++ lib.optionals stdenv.hostPlatform.isLinux [ wl-clipboard xclip ];
+  ] ++ lib.optionals stdenv.hostPlatform.isLinux [ wl-clipboard xclip udisks2 ];
   runtimePaths = [ file ] ++ (runtimeDeps defaultDeps);
 
   settingsFormat = formats.toml { };
+  configSettings = settings // { molune = settings.molune or settings.yazi or { }; };
 
   files = [
-    "yazi"
+    "molune"
     "theme"
     "keymap"
   ];
@@ -67,12 +69,12 @@ let
     if (settings == { } && initLua == null && plugins == { } && flavors == { }) then
       null
     else
-      runCommand "YAZI_CONFIG_HOME" { } ''
+      runCommand "MOLUNE_CONFIG_HOME" { } ''
         mkdir -p $out
         ${concatMapStringsSep "\n" (
           name:
-          optionalString (settings ? ${name} && settings.${name} != { }) ''
-            ln -s ${settingsFormat.generate "${name}.toml" settings.${name}} $out/${name}.toml
+          optionalString (configSettings ? ${name} && configSettings.${name} != { }) ''
+            ln -s ${settingsFormat.generate "${name}.toml" configSettings.${name}} $out/${name}.toml
           ''
         ) files}
 
@@ -105,8 +107,9 @@ runCommand molune-unwrapped.name
   ''
     mkdir -p $out/bin
     ln -s ${molune-unwrapped}/share $out/share
-    ln -s ${molune-unwrapped}/bin/mo $out/bin/mo
+    makeWrapper ${molune-unwrapped}/bin/mo $out/bin/mo \
+      ${optionalString (configHome != null) "--set MOLUNE_CONFIG_HOME ${configHome}"}
     makeWrapper ${molune-unwrapped}/bin/molune $out/bin/molune \
       --prefix PATH : "${makeBinPath runtimePaths}" \
-      ${optionalString (configHome != null) "--set YAZI_CONFIG_HOME ${configHome}"}
+      ${optionalString (configHome != null) "--set MOLUNE_CONFIG_HOME ${configHome}"}
   ''

@@ -65,11 +65,7 @@ impl FileOutCopy {
 pub(crate) enum FileOutCopyDo {
 	Adv(u64),
 	Succ,
-	Fail(Error),
-}
-
-impl From<Error> for FileOutCopyDo {
-	fn from(value: Error) -> Self { Self::Fail(value) }
+	Fail(Error, Box<super::FileInCopy>),
 }
 
 impl FileOutCopyDo {
@@ -82,8 +78,13 @@ impl FileOutCopyDo {
 			Self::Succ => {
 				prog.succeeded_files += 1;
 			}
-			Self::Fail(reason) => {
+			Self::Fail(reason, copy) => {
 				prog.failed_files += 1;
+				if prog.failed_files == 1 {
+					task.retry_copy = Some(copy);
+				} else {
+					task.retry_copy = None;
+				}
 				task.log(format!("{reason:?}"));
 			}
 		}

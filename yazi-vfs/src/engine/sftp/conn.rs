@@ -5,7 +5,7 @@ use deadpool::managed::Pool;
 use foldhash::fast::FixedState;
 use hashbrown::HashMap;
 use parking_lot::Mutex;
-use russh::keys::{PrivateKeyWithHashAlg, PublicKeyOrCertificate, agent::AgentIdentity};
+use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate, agent::AgentIdentity};
 use yazi_config::vfs::ServiceSftp;
 use yazi_fs::engine::local::Local;
 use yazi_shared::auth::AuthArc;
@@ -30,9 +30,29 @@ impl russh::client::Handler for Conn {
 
 	async fn check_server_key(
 		&mut self,
-		_server_public_key: &PublicKeyOrCertificate,
+		server_public_key: &PublicKeyOrCertificate,
 	) -> Result<bool, Self::Error> {
-		Ok(true)
+		let key = server_public_key.public_key();
+		let fingerprint = key.fingerprint(HashAlg::Sha256).to_string();
+		if let Some(expected) = &self.config.host_key {
+			if expected == &fingerprint {
+				return Ok(true);
+			}
+			return Err(cfg_err!("Host key does not match the configured fingerprint ({fingerprint})"));
+		}
+
+		let config = self.config.clone();
+		let known = tokio::task::spawn_blocking(move || {
+			russh::keys::check_known_hosts(&config.host, config.port, &key)
+		})
+		.await
+		.map_err(|e| cfg_err!("Could not read known_hosts: {e}"))?;
+
+		match known {
+			Ok(true) => Ok(true),
+			Ok(false) => Err(cfg_err!("Unknown host key ({fingerprint}); verify it before connecting")),
+			Err(e) => Err(cfg_err!("Host key verification failed ({fingerprint}): {e}")),
+		}
 	}
 }
 

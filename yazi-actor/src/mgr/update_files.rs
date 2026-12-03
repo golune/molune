@@ -131,6 +131,7 @@ impl UpdateFiles {
 		if let Some(evicted) = evicted.filter(|f| tab.hovered_url() == Some(&f.url)) {
 			tab.history.insert(evicted);
 		}
+		tab.history.trim_listings();
 
 		if leave {
 			act!(mgr:leave, cx)?;

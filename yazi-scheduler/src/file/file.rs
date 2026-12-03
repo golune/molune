@@ -72,13 +72,16 @@ impl File {
 	pub(crate) async fn copy_do(&self, task: FileInCopy) -> Result<(), FileOutCopyDo> {
 		let stat = task.stat.unwrap();
 
-		let rx = ctx!(task, engine::copy(&task.from, &task.to, stat, true).await)?;
-		match rx.total_with(|n| self.ops.out(task.id, FileOutCopyDo::Adv(n))).await {
-			Err(e) if e.kind() == NotFound => warn!("Copy task partially done: {task:?}"),
-			r => _ = ctx!(task, r)?,
+		let result = async {
+			let stream = engine::copy(&task.from, &task.to, stat, true).await?;
+			stream.total_with(|n| self.ops.out(task.id, FileOutCopyDo::Adv(n))).await
 		}
+		.await;
 
-		Ok(self.ops.out(task.id, FileOutCopyDo::Succ))
+		match ctx!(task, result) {
+			Ok(_) => Ok(self.ops.out(task.id, FileOutCopyDo::Succ)),
+			Err(error) => Err(FileOutCopyDo::Fail(error, Box::new(task))),
+		}
 	}
 
 	pub(crate) async fn r#move(&self, mut task: FileInMove) -> Result<(), FileOutMove> {

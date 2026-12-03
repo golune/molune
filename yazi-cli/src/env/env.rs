@@ -18,14 +18,14 @@ impl Env {
 		let emulator = Emulator::probe().await?;
 		let theme = build_flavor(emulator.light().unwrap_or_default())?;
 
-		writeln!(s, "Yazi\n{}", Self::molune_version())?;
+		writeln!(s, "Molune\n{}", Self::molune_version())?;
 		writeln!(s, "    Backtrace: {:?}", env::var_os("RUST_BACKTRACE"))?;
 
 		writeln!(s, "\nMo\n{}", yazi_version::version_full())?;
 
 		writeln!(s, "Config")?;
 		writeln!(s, "    Init             : {}", Self::config_state("init.lua"))?;
-		writeln!(s, "    Molune           : {}", Self::config_state("yazi.toml"))?;
+		writeln!(s, "    Molune           : {}", Self::config_state(Xdg::settings_path()))?;
 		writeln!(s, "    Keymap           : {}", Self::config_state("keymap.toml"))?;
 		writeln!(s, "    Theme            : {}", Self::config_state("theme.toml"))?;
 		writeln!(s, "    VFS              : {}", Self::config_state("vfs.toml"))?;
@@ -65,7 +65,7 @@ impl Env {
 		writeln!(s, "    EDITOR             : {:?}", env::var_os("EDITOR"))?;
 		writeln!(s, "    VISUAL             : {:?}", env::var_os("VISUAL"))?;
 		writeln!(s, "    YAZI_FILE_ONE      : {:?}", env::var_os("YAZI_FILE_ONE"))?;
-		writeln!(s, "    YAZI_CONFIG_HOME   : {:?}", env::var_os("YAZI_CONFIG_HOME"))?;
+		writeln!(s, "    MOLUNE_CONFIG_HOME : {:?}", env::var_os("MOLUNE_CONFIG_HOME"))?;
 		writeln!(s, "    YAZI_ZOXIDE_OPTS   : {:?}", env::var_os("YAZI_ZOXIDE_OPTS"))?;
 		writeln!(s, "    SSH_AUTH_SOCK      : {:?}", env::var_os("SSH_AUTH_SOCK"))?;
 		writeln!(s, "    FZF_DEFAULT_OPTS   : {:?}", env::var_os("FZF_DEFAULT_OPTS"))?;
@@ -138,7 +138,7 @@ impl Env {
 		}
 	}
 
-	fn config_state(name: &str) -> String {
+	fn config_state(name: impl AsRef<std::path::Path>) -> String {
 		let p = Xdg::config_dir().join(name);
 		match std::fs::read_to_string(&p) {
 			Ok(s) if s.is_empty() => format!("{} (empty)", p.display()),

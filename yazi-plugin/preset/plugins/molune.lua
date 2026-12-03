@@ -124,6 +124,8 @@ function M:entry(job)
 		self:move_to(action == "move-path")
 	elseif action == "context" or action == "context-folder" then
 		self:context_menu(action == "context-folder")
+	elseif action == "new" or action == "find" then
+		require("directory"):entry(job)
 	elseif action == "view" then
 		local modes = { "grid", "none", "details", "size", "mtime", "permissions" }
 		local choice = ya.pick {
@@ -175,7 +177,8 @@ function M:context_menu(folder)
 	local actions
 	if folder or not name then
 		actions = {
-			{ "New file or folder", "create" },
+			{ "New file or folder", "plugin", { "molune", "new" } },
+			{ "Find in this folder", "plugin", { "molune", "find" } },
 			{ "Paste", "plugin", { "molune", "paste" } },
 			{ "Paste image from clipboard", "plugin", { "molune", "paste-image" } },
 			{ "Change view", "plugin", { "molune", "view" } },
@@ -246,6 +249,17 @@ function M:commit_move(cwd, paths, prompt, pending)
 		end
 	end
 	dest = fs.clean_url(dest)
+	if dest.spec.scheme == "sftp" then
+		notify("Use Copy and Paste for network transfers.")
+		return pending
+	end
+	for _, path in ipairs(paths) do
+		if Url(path).spec.scheme == "sftp" then
+			notify("Use Copy and Paste for network transfers.")
+			return pending
+		end
+	end
+
 	local stat, err = fs.stat(dest)
 	if not stat or not stat.is_dir then
 		notify(err or "The destination must be a folder.")

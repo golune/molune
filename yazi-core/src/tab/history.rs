@@ -1,4 +1,5 @@
 use hashbrown::{HashMap, HashSet};
+use yazi_config::YAZI;
 use yazi_shared::{path::{PathBufDyn, PathMapExt}, url::{AsUrl, Url, UrlBuf, UrlLike, UrlMapExt}};
 use yazi_shim::indexmap::IndexMap;
 
@@ -33,12 +34,28 @@ impl History {
 		}
 
 		self.entries.insert(folder.to_url(), folder);
+		self.trim_listings();
 
 		(self.entries.len() > 100).then(|| {
 			let (url, folder) = self.entries.shift_remove_index(0).unwrap();
 			self.unindex(url.as_url());
 			folder
 		})
+	}
+
+	pub fn trim_listings(&mut self) {
+		let limit = YAZI.mgr.history_files;
+		let mut files = self.entries.values().map(|f| f.entries.total_len()).sum::<usize>();
+		for folder in self.entries.values_mut() {
+			if files <= limit {
+				break;
+			}
+			let len = folder.entries.total_len();
+			if len != 0 && !folder.stage.is_loading() {
+				folder.drop_listing();
+				files -= len;
+			}
+		}
 	}
 
 	pub fn remove_or(&mut self, url: impl AsUrl) -> Folder {

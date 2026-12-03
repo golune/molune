@@ -23,7 +23,7 @@ impl Actor for Inspect {
 
 	fn act(cx: &mut Ctx, _: Self::Form) -> Result<Data> {
 		let ongoing = cx.tasks.scheduler.ongoing.clone();
-		let Some(id) = ongoing.lock().get_id(cx.tasks.cursor) else {
+		let Some(id) = cx.tasks.snaps.get(cx.tasks.cursor).map(|snap| snap.id) else {
 			succ!();
 		};
 
@@ -31,12 +31,12 @@ impl Actor for Inspect {
 			let _permit = Permit::new(YIELD_TO_SUBPROCESS.acquire().await.unwrap(), AppProxy::resume());
 			let (tx, mut rx) = mpsc::unbounded_channel();
 
-			let buffered = {
+			let (buffered, truncated) = {
 				let mut ongoing = ongoing.lock();
 				let Some(task) = ongoing.get_mut(id) else { return };
 
 				task.logger = Some(tx);
-				task.logs.clone()
+				(task.logs.clone(), task.logs_truncated)
 			};
 
 			// Stop the app and clear the terminal
@@ -44,6 +44,9 @@ impl Actor for Inspect {
 			writeln!(TTY.writer(), "{}", EraseDisplay::All).ok();
 
 			// Print the buffered logs
+			if truncated {
+				writeln!(TTY.writer(), "[Earlier task output was trimmed]").ok();
+			}
 			TTY.writer().write_all(buffered.as_bytes()).ok();
 			TTY.writer().flush().ok();
 

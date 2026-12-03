@@ -182,6 +182,7 @@ impl<'a> Executor<'a> {
 		on!(close);
 		on!(arrow);
 		on!(inspect);
+		on!(retry);
 		on!(cancel);
 		on!(process_open);
 

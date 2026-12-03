@@ -10,6 +10,7 @@ makedepends=('cargo' 'git' 'pkgconf' 'imagemagick')
 optdepends=(
   'wl-clipboard: paste desktop clipboard images on Wayland'
   'xclip: paste desktop clipboard images on X11'
+  'udisks2: mount and unmount removable volumes'
   '7zip: create and extract ZIP archives'
   'ffmpeg: video previews'
   'poppler: PDF previews'
@@ -17,7 +18,7 @@ optdepends=(
   'noto-fonts-emoji: emoji filenames'
   'fd: search by filename'
   'ripgrep: search file contents'
-  'fzf: fuzzy navigation'
+  'fzf: optional fuzzy ranking for Shift+F and interactive jumps'
   'zoxide: jump to frequently visited folders'
 )
 provides=('molune')

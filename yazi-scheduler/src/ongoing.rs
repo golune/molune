@@ -52,8 +52,6 @@ impl Ongoing {
 	#[inline]
 	pub fn get_mut(&mut self, id: Id) -> Option<&mut Task> { self.inner.get_mut(&id) }
 
-	pub fn get_id(&self, idx: usize) -> Option<Id> { self.values().nth(idx).map(|t| t.id) }
-
 	#[inline]
 	pub(crate) fn get_handle(&self, id: Id) -> Option<TaskHandle> {
 		self.inner.get(&id).map(|t| t.handle.clone())

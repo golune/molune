@@ -108,7 +108,16 @@ impl Partitions {
 			if let Ok(meta) = fs::metadata(&mount.src) {
 				mount.rdev = Some(meta.rdev() as _);
 				mount.label = labels.get(&(meta.dev(), meta.ino())).cloned();
-				// TODO: mount.external
+				mount.external = mount.dev_name(true).and_then(|name| {
+					fs::canonicalize(std::path::Path::new("/sys/class/block").join(name))
+						.ok()
+						.map(|path| path.components().any(|part| {
+							let bytes = part.as_os_str().as_bytes();
+							bytes.strip_prefix(b"usb").is_some_and(|suffix| {
+								suffix.first().is_some_and(u8::is_ascii_digit)
+							})
+						}))
+				});
 				mount.removable = mount.dev_name(false).and_then(|s| removable.get(s).copied()).flatten();
 			}
 		}

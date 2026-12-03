@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use parking_lot::Mutex;
-use tokio::{select, sync::mpsc, task::JoinHandle};
+use tokio::{select, sync::{Notify, mpsc}, task::JoinHandle};
 use yazi_config::YAZI;
 use yazi_shared::id::Id;
 
@@ -20,6 +20,7 @@ pub struct Worker {
 
 	pub(crate) ops: TaskOps,
 	pub ongoing:    Arc<Mutex<Ongoing>>,
+	pub progress_changed: Arc<Notify>,
 }
 
 impl Worker {
@@ -44,7 +45,10 @@ impl Worker {
 		let hook = Arc::new(Hook::new(&op_tx, &ongoing, &fetch, &preload, hook_tx));
 
 		let ops = TaskOps(op_tx);
-		let me = Self { file, plugin, fetch, preload, size, process, custom, hook, ops, ongoing };
+		let me = Self {
+			file, plugin, fetch, preload, size, process, custom, hook, ops, ongoing,
+			progress_changed: Arc::new(Notify::new()),
+		};
 
 		let handles = []
 			.into_iter()
@@ -90,7 +94,9 @@ impl Worker {
 			return false;
 		}
 
-		if let Some(hook) = ongoing.cancel(id) {
+		let hook = ongoing.cancel(id);
+		self.progress_changed.notify_one();
+		if let Some(hook) = hook {
 			self.hook.submit(hook, HIGH);
 			return false;
 		}
@@ -282,6 +288,7 @@ impl Worker {
 				let Some(task) = ongoing.get_mut(op.id) else { continue };
 
 				op.out.reduce(task);
+				me.progress_changed.notify_one();
 				if !task.prog.running() && !task.prog.success() {
 					task.fail();
 				}

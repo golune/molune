@@ -112,6 +112,7 @@ impl UserData for Service {
 				b"user" => lua.create_string(&s.user)?.into_lua(lua),
 				b"port" => s.port.into_lua(lua),
 				b"password" => s.password.as_deref().into_lua(lua),
+				b"host_key" => s.host_key.as_deref().into_lua(lua),
 				b"key_file" => s.key_file.dyn_path().into_lua(lua),
 				b"key_passphrase" => s.key_passphrase.as_deref().into_lua(lua),
 				b"cert_file" => s.cert_file.dyn_path().into_lua(lua),

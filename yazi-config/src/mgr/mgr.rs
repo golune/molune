@@ -15,6 +15,10 @@ pub struct Mgr {
 	pub ratio:          SyncCell<MgrRatio>,
 	pub pinned_folders: Vec<String>,
 	pub splash:         bool,
+	pub show_devices:   bool,
+	pub show_network:   bool,
+	pub history_files:  usize,
+	pub search_backend: SearchBackend,
 
 	pub confirm_delete:    bool,
 	pub confirm_delete_in: BTreeMap<String, bool>,
@@ -35,6 +39,13 @@ pub struct Mgr {
 	pub show_symlink: SyncCell<bool>,
 	pub scrolloff:    SyncCell<u8>,
 	pub mouse_events: SyncCell<MouseEvents>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SearchBackend {
+	Builtin,
+	Fzf,
 }
 
 #[derive(Debug, Deserialize)]

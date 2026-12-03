@@ -78,6 +78,7 @@ keymap = [
 	{ on = "<Delete>", run = "remove", desc = "Move selected files to Trash" },
 	{ on = "<S-F10>", run = "plugin molune context", desc = "Open context actions" },
 	{ on = "<C-S-z>", run = "plugin trash restore", desc = "Restore selected Trash items or open Trash" },
+	{ on = "N", run = "plugin molune new", desc = "Create a new file or folder" },
 	{ on = "<C-n>", run = "create", desc = "Create a file or folder (end folder names with /)" },
 	{ on = "<C-S-v>", run = "plugin molune paste-image", desc = "Paste a clipboard image directly" },
 	{ on = "o",         run = "open",                        desc = "Open selected files" },
@@ -122,10 +123,11 @@ keymap = [
 	{ on = "f", run = "filter --smart", desc = "Filter files" },
 
 	# Find
+	{ on = "F", run = "plugin molune find", desc = "Search file and folder names in this directory" },
 	{ on = "/", run = "find --smart",            desc = "Find next file" },
 	{ on = "?", run = "find --previous --smart", desc = "Find previous file" },
 	{ on = "n", run = "find_arrow",              desc = "Next found" },
-	{ on = "N", run = "find_arrow --previous",   desc = "Previous found" },
+	{ on = [ "g", "N" ], run = "find_arrow --previous",   desc = "Previous found" },
 
 	# Sorting
 	{ on = "<F6>", run = "plugin molune sort", desc = "Choose sort order" },
@@ -147,6 +149,8 @@ keymap = [
 	{ on = [ "g", "h" ],       run = "cd ~",             desc = "Go home" },
 	{ on = [ "g", "c" ],       run = "cd ~/.config",     desc = "Go to ~/.config" },
 	{ on = [ "g", "d" ],       run = "cd ~/Downloads",   desc = "Go to ~/Downloads" },
+	{ on = [ "g", "u" ], run = "plugin locations devices", desc = "Browse and mount external devices" },
+	{ on = [ "g", "n" ], run = "plugin locations network", desc = "Browse saved network locations" },
 	{ on = [ "g", "t" ],       run = "plugin trash",     desc = "Go to trash bin" },
 	{ on = [ "g", "<Space>" ], run = "cd --interactive", desc = "Jump interactively" },
 	{ on = [ "g", "f" ],       run = "follow",           desc = "Follow hovered symlink" },
@@ -197,7 +201,8 @@ keymap = [
 	{ on = "<Down>", run = "arrow next", desc = "Next task" },
 
 	{ on = "<Enter>", run = "inspect", desc = "Inspect the task" },
-	{ on = "x",       run = "cancel",  desc = "Cancel the task" },
+	{ on = "x",       run = "cancel",  desc = "Cancel the task or dismiss its failure" },
+	{ on = "r",       run = "retry",   desc = "Retry a single failed file copy without overwrite" },
 
 	# Help
 	{ on = "~",    run = "help", desc = "Open help" },
@@ -237,6 +242,11 @@ keymap = [
 	{ on = "<C-[>",   run = "close",          desc = "Cancel pick" },
 	{ on = "<C-c>",   run = "close",          desc = "Cancel pick" },
 	{ on = "<Enter>", run = "close --submit", desc = "Submit the pick" },
+
+	{ on = "w", run = "arrow prev", desc = "Previous option" },
+	{ on = "a", run = "arrow prev", desc = "Previous option" },
+	{ on = "s", run = "arrow next", desc = "Next option" },
+	{ on = "d", run = "arrow next", desc = "Next option" },
 
 	{ on = "k", run = "arrow prev", desc = "Previous option" },
 	{ on = "j", run = "arrow next", desc = "Next option" },

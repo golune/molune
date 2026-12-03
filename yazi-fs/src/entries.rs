@@ -262,6 +262,8 @@ impl Entries {
 	#[inline]
 	pub fn all(&self) -> impl Iterator<Item = &File> { self.items.iter().chain(&self.hidden) }
 
+	pub fn total_len(&self) -> usize { self.items.len() + self.hidden.len() }
+
 	#[inline]
 	pub fn position(&self, key: PathDyn) -> Option<usize> {
 		if key.is_empty() { None } else { self.iter().position(|f| f.key() == key) }

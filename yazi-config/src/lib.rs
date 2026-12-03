@@ -35,7 +35,10 @@ pub fn try_init(merge: bool) -> anyhow::Result<()> {
 	let mut theme = Preset::theme(false)?;
 
 	if merge {
-		yazi = parse("yazi.toml", yazi.deserialize_over(&yazi::Yazi::read()?))?;
+		let settings = Xdg::settings_path();
+		yazi = yazi
+			.deserialize_over(&yazi::Yazi::read(&settings)?)
+			.with_context(|| format!("Failed to parse config {settings:?}"))?;
 		keymap = parse("keymap.toml", keymap.deserialize_over(&keymap::Keymap::read()?))?;
 		vfs = parse("vfs.toml", vfs.deserialize_over(&vfs::Vfs::read()?))?;
 		theme = parse("theme.toml", theme.deserialize_over(&Theme::read()?))?;

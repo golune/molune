@@ -168,9 +168,17 @@ function Status:shortcuts()
 end
 
 function Status:click(event, up)
+	if up or not event.is_left then
+		return
+	end
 	local width = ui.width(self:shortcuts())
-	if not up and event.is_left and width > 0 and event.x >= self._area.right - width then
+	if width > 0 and event.x >= self._area.right - width then
 		ya.emit("help", {})
+	elseif cx.tasks.summary.total_tasks > 0 then
+		local progress = Progress:new(self._area, self:children_redraw(self.RIGHT):width())._area
+		if event.x >= progress.x and event.x < progress.right then
+			ya.emit("tasks:show", {})
+		end
 	end
 end
 

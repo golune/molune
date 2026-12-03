@@ -21,17 +21,13 @@ impl Tasks {
 	pub(crate) fn serve() -> Self {
 		let scheduler = Scheduler::serve();
 		let ongoing = scheduler.ongoing.clone();
+		let changed = scheduler.progress_changed.clone();
 
 		let handle = tokio::spawn(async move {
-			let mut last = TaskSummary::default();
 			loop {
-				sleep(Duration::from_millis(500)).await;
-
-				let new = TaskSummary::from(&*ongoing.lock());
-				if last != new {
-					last = new;
-					AppProxy::update_progress(new);
-				}
+				changed.notified().await;
+				sleep(Duration::from_millis(100)).await;
+				AppProxy::update_progress(TaskSummary::from(&*ongoing.lock()));
 			}
 		});
 
