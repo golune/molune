@@ -26,11 +26,6 @@ Install `wl-clipboard` on Wayland or `xclip` on X11 for desktop clipboard images
 
 ## Everyday controls
 
-## Previews
-
-![First preview.](molune-preview1.png)
-![Second preview.](molune-preview2.png)
-
 # Molune
 
 | Shortcut | Action |
