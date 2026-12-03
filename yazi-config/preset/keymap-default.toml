@@ -76,6 +76,7 @@ keymap = [
 	{ on = "C", run = "yank", desc = "Copy selected files" },
 	{ on = "<F2>", run = "rename --cursor=before_ext", desc = "Rename selected files" },
 	{ on = "<Delete>", run = "remove", desc = "Move selected files to Trash" },
+	{ on = [ "c", "h" ], run = "plugin molune checksum", desc = "Read SHA checksum of the focused file" },
 	{ on = "<S-F10>", run = "plugin molune context", desc = "Open context actions" },
 	{ on = "<C-S-z>", run = "plugin trash restore", desc = "Restore selected Trash items or open Trash" },
 	{ on = "N", run = "plugin molune new", desc = "Create a new file or folder" },

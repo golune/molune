@@ -174,7 +174,7 @@ function Status:click(event, up)
 	local width = ui.width(self:shortcuts())
 	if width > 0 and event.x >= self._area.right - width then
 		ya.emit("help", {})
-	elseif cx.tasks.summary.total_tasks > 0 then
+	elseif cx.tasks.summary.total_tasks > cx.tasks.summary.succeeded_tasks then
 		local progress = Progress:new(self._area, self:children_redraw(self.RIGHT):width())._area
 		if event.x >= progress.x and event.x < progress.right then
 			ya.emit("tasks:show", {})

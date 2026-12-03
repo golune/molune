@@ -7,7 +7,8 @@ use yazi_boot::BOOT;
 use yazi_config::YAZI;
 use yazi_core::{Core, Ctx};
 use yazi_macro::{render, succ};
-use yazi_shared::{data::Data, event::{Event, EventRx, NEED_RENDER}};
+use yazi_shared::{Layer, data::Data, event::{Event, EventRx, NEED_RENDER}};
+use yazi_term::event::{Event as TermEvent, MouseEvent, MouseEventKind};
 use yazi_tui::Raterm;
 
 use crate::Dispatcher;
@@ -69,13 +70,20 @@ impl App {
 	}
 
 	async fn drain(&mut self, rx: &mut EventRx) -> Result<bool> {
-		let Some(event) = rx.recv().await else {
+		let Some(mut event) = rx.recv().await else {
 			return Ok(false);
 		};
 
-		self.dispatch(event)?;
-		while let Ok(e) = rx.try_recv() {
-			self.dispatch(e)?;
+		loop {
+			let next = rx.try_recv().ok();
+			let moved = |event: &Event| {
+				matches!(event, Event::Term(TermEvent::Mouse(MouseEvent { kind: MouseEventKind::Moved, .. })))
+			};
+			if !moved(&event) || !next.as_ref().is_some_and(moved) {
+				self.dispatch(event)?;
+			}
+			let Some(next) = next else { break };
+			event = next;
 		}
 
 		Ok(true)
@@ -89,6 +97,11 @@ impl App {
 			return Ok(());
 		}
 
+		if self.core.term.is_some() {
+			let layer = self.core.layer();
+			Raterm::mouse_motion(matches!(layer, Layer::Pick | Layer::Confirm)
+				|| (layer == Layer::Mgr && YAZI.mgr.focus_follows_mouse))?;
+		}
 		self.next_render = Duration::from_millis(10).checked_sub(self.last_render.elapsed());
 		if self.next_render.is_none() {
 			self.render()?;

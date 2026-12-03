@@ -80,12 +80,21 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | **F2 / F6 / Shift+L** | Rename, select a sort order, or change the listing view. |
 | **Delete / Shift+D** | Move to Trash or permanently delete, respectively. |
 | **Shift+Z / Shift+Alt+Z** | Create a ZIP or enter and confirm a password for AES-256 encryption. |
-| **Right-click / Shift+F10** | Open context actions. Right-click blank space for folder actions. |
+| **Right-click / Shift+F10** | Open context actions. Right-click blank space to paste into the current folder. |
+| **`c h`** | Read the focused file’s SHA-256 or SHA-512 checksum. |
+| **Ctrl+Shift+V** | Paste a clipboard image directly when the terminal forwards this shortcut. |
+| **`g t` / Ctrl+Shift+Z** | Open Trash or restore items from Trash, respectively. |
 | **Shift+S / F1** | Open searchable shortcuts. |
 | **Ctrl+J** | Open Tasks. Enter inspects a task and **x** cancels it or dismisses its failure. |
-| **`g u` / `g n` / `g t`** | Open Devices, Network, or Trash. |
+| **`g u` / `g n`** | Open Devices or Network. |
 
-Single-click selects, Ctrl-click adds or removes a selection, and double-click opens. Click the view label in the toolbar to change listings. Click the status bar’s task indicator to see active jobs or inspect failures. In Tasks, press **r** to retry a single failed file copy. If the destination already exists, the retry follows normal copy naming and preserves that file.
+Single-click selects, Ctrl-click adds or removes a selection, and double-click opens. Click the view label in the toolbar to change listings. Click the status bar’s task indicator to see active jobs or inspect failures. Failed jobs remain available in Tasks and are excluded from the active count. In Tasks, press **r** to retry a single failed file copy. If the destination already exists, the retry follows normal copy naming and preserves that file.
+
+### Mouse and trackpad
+
+Focus follows the pointer over files and folders by default. This moves focus while leaving the selection intact. Set `focus_follows_mouse = false` under `[mgr]` to turn it off. Hover still highlights menu and confirmation options.
+
+In the file pane, vertical scrolling moves by rows and horizontal scrolling moves by items. Diagonal gestures use both axes when the terminal sends them as mouse-wheel events. The Places sidebar keeps its vertical scrolling behavior.
 
 ### Create and find files
 
@@ -97,9 +106,17 @@ The built-in search matches literal text and puts prefix matches first. To rank 
 
 ### Clipboard images
 
-Copy an image, navigate to the destination folder, then press **Shift+P**. The filename popup selects the part before the extension so you can type a name immediately. Press Enter to save or Ctrl+C to cancel. Molune preserves an existing file if you enter a matching name.
+Copy an image, navigate to the destination folder, then press **Shift+P**. The filename popup selects the part before the extension so you can type a name immediately. Press Enter to save or Ctrl+C to cancel. If the name already exists, Molune asks for confirmation before replacing it. Choosing **No** keeps the existing file.
 
-If you have files queued for paste, choose **Paste image from clipboard** from the folder context menu. **Ctrl+Shift+V** also works when the terminal forwards that shortcut. PNG, JPEG, WebP, GIF, BMP, and TIFF are supported through desktop clipboard helpers or terminal MIME paste.
+If you have files queued for paste, use **Ctrl+Shift+V** when the terminal forwards it, or press **Shift+Y** to clear the queued files before pressing **Shift+P**. PNG, JPEG, WebP, GIF, BMP, and TIFF are supported through desktop clipboard helpers or terminal MIME paste.
+
+### Context menus and checksums
+
+Right-click a file or folder for actions such as Copy, Cut, Rename, and Inspect. Right-click empty space to paste into the current directory, or right-click a folder and choose **Paste into folder** to paste without opening it. Both use unique names when an item already exists.
+
+With one regular local file copied or cut, right-click another regular local file and choose **Paste and replace file…**. Review both paths and confirm with **Yes** or **No**. The copy is staged before replacing the destination. Hover to highlight a menu option, and click to choose it.
+
+Choose **Read SHA checksum…** from a file’s context menu, or press `c h` on the focused file. Molune reads the file in chunks to calculate SHA-256 or SHA-512. The result can be copied to the clipboard.
 
 ### Moves and Trash
 
@@ -145,6 +162,7 @@ pinned_folders = ["~", "~/Projects", "~/Downloads"]
 confirm_delete = true
 splash = true
 show_devices = true
+focus_follows_mouse = true
 show_network = false
 history_files = 20000
 search_backend = "builtin"

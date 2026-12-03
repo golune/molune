@@ -1,8 +1,9 @@
 use anyhow::Result;
 use ratatui_core::layout::{Margin, Position};
 use yazi_actor::act;
+use yazi_config::{LAYOUT, YAZI};
 use yazi_core::Ctx;
-use yazi_macro::{emit, warn};
+use yazi_macro::{emit, render, warn};
 use yazi_shared::{Layer, event::{ActionCow, Event}};
 use yazi_term::event::{ClipboardEvent, DndEvent, Event as TermEvent, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 
@@ -69,12 +70,19 @@ impl<'a> Dispatcher<'a> {
 			let position = Position { x, y };
 
 			match mouse.kind {
-				MouseEventKind::Down(MouseButton::Left) if area.inner(Margin::new(1, 1)).contains(position) => {
+				MouseEventKind::Moved | MouseEventKind::Down(MouseButton::Left)
+					if area.inner(Margin::new(1, 1)).contains(position) =>
+				{
 					let row = usize::from(y - area.y - 1);
 					let index = cx.pick.window().nth(row).map(|(index, _)| index);
 					if let Some(index) = index {
-						cx.pick.cursor = index;
-						act!(pick:close, cx, true)?;
+						if cx.pick.cursor != index {
+							cx.pick.cursor = index;
+							render!();
+						}
+						if mouse.kind == MouseEventKind::Down(MouseButton::Left) {
+							act!(pick:close, cx, true)?;
+						}
 					}
 				}
 				MouseEventKind::ScrollUp if area.contains(position) => {
@@ -88,8 +96,47 @@ impl<'a> Dispatcher<'a> {
 			return Ok(());
 		}
 
+		if self.app.core.layer() == Layer::Confirm {
+			let (x, y) = mouse.coordinates();
+			let cx = &mut Ctx::active(&mut self.app.core);
+			let area = cx.mgr.area(cx.confirm.position);
+			let button = crate::confirm::Buttons::hit(area, Position { x, y });
+
+			match mouse.kind {
+				MouseEventKind::Moved if cx.confirm.hovered != button => {
+					cx.confirm.hovered = button;
+					render!();
+				}
+				MouseEventKind::Down(MouseButton::Left) => {
+					if let Some(yes) = button {
+						act!(confirm:close, cx, yes)?;
+					}
+				}
+				_ => {}
+			}
+			return Ok(());
+		}
+
+		let layer = self.app.core.layer();
 		let cx = &mut Ctx::active(&mut self.app.core);
-		act!(app:mouse, cx, mouse).map(drop)
+		if mouse.kind != MouseEventKind::Moved {
+			return act!(app:mouse, cx, mouse).map(drop);
+		}
+		if layer != Layer::Mgr || !YAZI.mgr.focus_follows_mouse || cx.tab().mode.visual().is_some() {
+			return Ok(());
+		}
+
+		let (x, y) = mouse.coordinates();
+		let folder = cx.current();
+		let Some(index) = LAYOUT.get().file_at(x, y, folder.offset, folder.cursor) else {
+			return Ok(());
+		};
+		if index >= folder.entries.len() || index == folder.cursor {
+			return Ok(());
+		}
+
+		let step = index as isize - folder.cursor as isize;
+		act!(mgr:arrow, cx, step).map(drop)
 	}
 
 	fn dispatch_resize(&mut self) -> Result<()> {

@@ -24,8 +24,9 @@ impl From<&Ongoing> for TaskSummary {
 		let mut percent_count = 0;
 
 		for task in value.values() {
+			let status = task.status();
 			let s: Self = task.prog.into();
-			if s.total_tasks == 0 {
+			if status.is_canceled() || s.total_tasks == 0 {
 				continue;
 			}
 
@@ -34,17 +35,13 @@ impl From<&Ongoing> for TaskSummary {
 			summary.succeeded_items = summary.succeeded_items.saturating_add(s.succeeded_items);
 			summary.failed_items = summary.failed_items.saturating_add(s.failed_items);
 
-			if let Some(p) = s.percent {
+			if status.is_failed() {
+				summary.failed_tasks += 1;
+			} else if status.is_succeeded() || task.prog.success() {
+				summary.succeeded_tasks += 1;
+			} else if let Some(p) = s.percent {
 				percent_sum += p.0 as f64;
 				percent_count += 1;
-			}
-
-			if task.prog.running() {
-				continue;
-			} else if task.prog.success() {
-				summary.succeeded_tasks += 1;
-			} else {
-				summary.failed_tasks += 1;
 			}
 		}
 

@@ -19,7 +19,7 @@ impl Actor for Paste {
 		let mgr = &mut cx.core.mgr;
 		let tab = &mgr.tabs[cx.tab];
 
-		let dest = tab.cwd();
+		let dest = form.target.as_ref().unwrap_or_else(|| tab.cwd());
 		if mgr.yanked.cut {
 			if dest.auth().kind.is_sftp() || mgr.yanked.urls().any(|url| url.auth().kind.is_sftp()) {
 				return act!(notify:push, cx, MessageOpt {

@@ -14,4 +14,5 @@ pub struct Confirm {
 
 	pub token:   CompletionToken,
 	pub visible: bool,
+	pub hovered: Option<bool>,
 }

@@ -17,6 +17,7 @@ pub struct Mgr {
 	pub splash:         bool,
 	pub show_devices:   bool,
 	pub show_network:   bool,
+	pub focus_follows_mouse: bool,
 	pub history_files:  usize,
 	pub search_backend: SearchBackend,
 

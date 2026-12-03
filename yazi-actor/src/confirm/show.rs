@@ -23,6 +23,7 @@ impl Actor for Show {
 
 		confirm.position = form.cfg.position;
 		confirm.offset = 0;
+		confirm.hovered = None;
 
 		confirm.token = form.token;
 		confirm.visible = true;

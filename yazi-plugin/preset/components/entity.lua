@@ -152,7 +152,7 @@ function Entity:click(event, up)
 		if not self._file:is_selected() then
 			ya.emit("escape", { select = true })
 		end
-		ya.emit("plugin", { "molune", "context" })
+		ya.emit("plugin", { "molune", string.format("context %d %d", event.x, event.y) })
 	elseif double then
 		ya.emit("plugin", { "molune", "activate" })
 	else

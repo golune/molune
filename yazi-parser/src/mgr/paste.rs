@@ -1,6 +1,6 @@
 use mlua::{ExternalError, FromLua, IntoLua, Lua, Value};
 use serde::Deserialize;
-use yazi_shared::event::{ActionCow, FromAction};
+use yazi_shared::{event::{ActionCow, FromAction}, url::UrlBuf};
 
 #[derive(Debug, Deserialize)]
 pub struct PasteForm {
@@ -8,6 +8,7 @@ pub struct PasteForm {
 	pub follow: bool,
 	#[serde(default)]
 	pub force:  bool,
+	pub target: Option<UrlBuf>,
 }
 
 impl<C> FromAction<C> for PasteForm {

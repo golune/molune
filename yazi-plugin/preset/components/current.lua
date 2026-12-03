@@ -121,13 +121,13 @@ function Current:click(event, up)
 	if file then
 		Entity:new(file):click(event, up)
 	elseif event.is_right then
-		ya.emit("plugin", { "molune", "context-folder" })
+		ya.emit("plugin", { "molune", string.format("context-folder %d %d", event.x, event.y) })
 	end
 end
 
 function Current:scroll(event, step) ya.emit("arrow", { step * math.max(1, self._columns) }) end
 
-function Current:touch(event, step) end
+function Current:touch(event, step) ya.emit("arrow", { step }) end
 
 function Current:drag(event) return Dnd.drag(event) end
 

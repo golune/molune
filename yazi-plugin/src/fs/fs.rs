@@ -1,9 +1,11 @@
-use std::{borrow::Cow, str::FromStr};
+use std::{borrow::Cow, fmt::Write, str::FromStr};
 
+use sha2::{Digest, Sha256, Sha512};
+use tokio::io::AsyncReadExt;
 use mlua::{BorrowedBytes, ExternalError, Function, IntoLua, IntoLuaMulti, Lua, LuaString, Table, Value};
 use yazi_binding::{Composer, ComposerGet};
 use yazi_config::Pattern;
-use yazi_fs::{engine::{Attrs, DirReader, FileHolder}, file::File, files::Files, mounts::PARTITIONS, stat::Stat};
+use yazi_fs::{engine::{Attrs, DirReader, FileBuilder, FileHolder}, file::File, files::Files, mounts::PARTITIONS, stat::Stat};
 use yazi_shared::url::{UrlBuf, UrlCow, UrlLike, UrlRef};
 use yazi_shim::fs::Error;
 use yazi_vfs::{VfsStat, engine::{self, RwFile}};
@@ -44,6 +46,7 @@ pub(crate) fn compose() -> Composer<ComposerGet> {
 			b"rename" => rename(lua)?,
 			b"reroute" => reroute(lua)?,
 			b"safename" => safename(lua)?,
+			b"sha" => sha(lua)?,
 			b"set_attrs" => set_attrs(lua)?,
 			b"stat" => stat(lua)?,
 			b"symlink_dir" => symlink_dir(lua)?,
@@ -390,6 +393,41 @@ fn rename(lua: &Lua) -> mlua::Result<Function> {
 fn reroute(lua: &Lua) -> mlua::Result<Function> {
 	lua.create_async_function(|_, url: UrlRef| async move {
 		Ok(engine::reroute(&*url).await.map_err(Error::from))
+	})
+}
+
+fn sha(lua: &Lua) -> mlua::Result<Function> {
+	async fn hash<D: Digest>(mut file: RwFile) -> std::io::Result<String> {
+		let mut digest = D::new();
+		let mut buffer = vec![0; 64 * 1024];
+		loop {
+			let len = file.read(&mut buffer).await?;
+			if len == 0 {
+				let bytes = digest.finalize();
+				let mut hex = String::with_capacity(bytes.len() * 2);
+				for byte in bytes {
+					write!(hex, "{byte:02x}").unwrap();
+				}
+				return Ok(hex);
+			}
+			digest.update(&buffer[..len]);
+		}
+	}
+
+	lua.create_async_function(|_, (url, bits): (UrlRef, u16)| async move {
+		let result = async {
+			if !engine::stat(&*url).await?.is_file() {
+				return Err(std::io::Error::other("Checksum requires a regular file"));
+			}
+			let file = engine::Demand::default().read(true).open(&*url).await?;
+			match bits {
+				256 => hash::<Sha256>(file).await,
+				512 => hash::<Sha512>(file).await,
+				_ => Err(std::io::Error::other("Expected SHA-256 or SHA-512")),
+			}
+		}
+		.await;
+		Ok(result.map_err(Error::from))
 	})
 }
 

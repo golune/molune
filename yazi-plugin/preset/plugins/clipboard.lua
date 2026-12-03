@@ -88,6 +88,10 @@ function M.paste_image(cwd, scope)
 	}
 end
 
+local function image_error(err)
+	ya.notify { title = "Could not save image", content = tostring(err), level = "error", timeout = 5 }
+end
+
 function M.save_image(cwd, scope, mime, data, prompt)
 	local ext = M.mime_ext(mime)
 	local name = os.date("Clipboard %Y-%m-%d %H-%M-%S.") .. ext
@@ -111,40 +115,89 @@ function M.save_image(cwd, scope, mime, data, prompt)
 			name = name .. "." .. ext
 		end
 	end
+	local target = cwd:join(name)
+	local existing
+	if prompt then
+		local info, err = fs.lstat(target)
+		if info then
+			if not info.is_file or info.is_link then
+				return image_error("Only an existing regular file can be overwritten.")
+			end
+			if not ya.confirm {
+				title = ui.Line("Are you sure you want to overwrite this file?"),
+				body = ui.Text(ui.printable(tostring(target))):wrap(ui.Wrap.YES),
+				pos = { "center", w = 68, h = 7 },
+			} then
+				return
+			end
+			existing = info
+		elseif err and err.kind ~= "NotFound" then
+			return image_error(err)
+		end
+	end
+
 	local task = ya.task("custom", { pool = "plugin", scope = scope }):name("Paste " .. name):spawn()
 	if not task:acquire() then
 		return
 	end
 
-	local dest, ok, err
-	do
-		local create = prompt and fs.create_file_new or fs.unique_file
-		local file <close>, open_err = create(cwd:join(name))
-		if not file then
-			if prompt then
-				ya.notify { title = "Could not save image", content = tostring(open_err), level = "error", timeout = 5 }
-			end
-			return task:fail(tostring(open_err))
-		end
-		dest = file.url
-		ok, err = file:write_all(data)
-		if ok then
-			ok, err = file:flush()
+	local stage
+	if existing then
+		local err
+		stage, err = fs.unique_dir(cwd:join(".molune-image"))
+		if not stage then
+			image_error(err)
+			return task:fail(tostring(err))
 		end
 	end
 
-	if ok then
-		if prompt then
-			ya.notify { title = "Image saved", content = ui.printable(tostring(dest)), level = "info", timeout = 4 }
+	local dest, ok, err
+	do
+		local create = prompt and fs.create_file_new or fs.unique_file
+		local file <close>, open_err = create(stage and stage:join("image") or target)
+		if file then
+			dest = file.url
+			ok, err = file:write_all(data)
+			if ok then
+				ok, err = file:flush()
+			end
+		else
+			err = open_err
 		end
-		task:succeed { dest }
-	else
-		fs.remove_file(dest)
-		if prompt then
-			ya.notify { title = "Could not save image", content = tostring(err), level = "error", timeout = 5 }
-		end
-		task:fail(tostring(err))
 	end
+
+	if ok and stage then
+		local current = fs.lstat(target)
+		if current and current.is_file and not current.is_link and current.ino == existing.ino
+			and current.dev == existing.dev and current:hash(true) == existing:hash(true)
+		then
+			local replaced
+			replaced, err = fs.rename(dest, target)
+			ok = replaced ~= nil
+			if ok then
+				dest = replaced
+			end
+		else
+			ok, err = false, "The destination changed. Review the file and try again."
+		end
+	end
+	if stage then
+		fs.remove_dir_all(stage)
+	elseif not ok and dest then
+		fs.remove_file(dest)
+	end
+
+	if not ok then
+		if prompt then
+			image_error(err)
+		end
+		return task:fail(tostring(err))
+	end
+
+	if prompt then
+		ya.notify { title = "Image saved", content = ui.printable(tostring(dest)), level = "info", timeout = 4 }
+	end
+	task:succeed { dest }
 end
 
 return M

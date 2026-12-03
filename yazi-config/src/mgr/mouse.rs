@@ -50,7 +50,7 @@ impl From<MouseEventKind> for MouseEvents {
 		match value {
 			MouseEventKind::Down(_) | MouseEventKind::Up(_) => Self::CLICK,
 			MouseEventKind::ScrollDown | MouseEventKind::ScrollUp => Self::SCROLL,
-			MouseEventKind::ScrollLeft | MouseEventKind::ScrollRight => Self::TOUCH,
+			MouseEventKind::ScrollLeft | MouseEventKind::ScrollRight => Self::TOUCH | Self::SCROLL,
 			MouseEventKind::Moved => Self::MOVE,
 			MouseEventKind::Drag(_) => Self::DRAG,
 		}

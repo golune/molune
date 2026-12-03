@@ -29,7 +29,7 @@ impl App {
 
 			let term = self.core.term.as_mut().expect("terminal started");
 			let mut image = Rect::default();
-			term.draw(|screen| {
+			term.draw_transient(|screen| {
 				let area = screen.area();
 				if area.is_empty() {
 					return;

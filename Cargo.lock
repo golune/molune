@@ -5512,6 +5512,7 @@ dependencies = [
  "reqwest",
  "scopeguard",
  "serde_json",
+ "sha2",
  "tokio",
  "tokio-stream",
  "twox-hash",

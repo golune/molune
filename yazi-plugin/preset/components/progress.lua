@@ -23,8 +23,17 @@ function Progress:reflow() return { self } end
 
 function Progress:redraw()
 	local summary = cx.tasks.summary
-	if summary.total_tasks == 0 then
-		return {}
+	local failed = summary.failed_tasks
+	local active = summary.total_tasks - summary.succeeded_tasks - failed
+	if active == 0 then
+		if failed == 0 then
+			return {}
+		end
+		return {
+			ui.Clear(self._area),
+			ui.Line(string.format("%d failed · Tasks", failed))
+				:area(self._area):align(ui.Align.CENTER):style(th.status.progress_error),
+		}
 	end
 
 	local gauge = ui.Gauge():area(self._area)
@@ -41,13 +50,10 @@ function Progress:redraw()
 		percent = 0
 	end
 
-	local active = summary.total_tasks - summary.succeeded_tasks - summary.failed_tasks
-	if summary.failed_tasks == 0 then
+	if failed == 0 then
 		label = label .. string.format("%d left", active)
-	elseif active == 0 then
-		label = string.format("%d failed · Tasks", summary.failed_tasks)
 	else
-		label = string.format("%d left · %d failed", active, summary.failed_tasks)
+		label = string.format("%d left · %d failed", active, failed)
 	end
 	return {
 		ui.Clear(self._area),

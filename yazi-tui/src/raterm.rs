@@ -7,7 +7,7 @@ use yazi_config::YAZI;
 use yazi_emulator::EMULATOR;
 use yazi_macro::{emit, relay, writef};
 use yazi_shim::cell::SyncCell;
-use yazi_term::{TERM, event::{Event, KeyEventKind}, stream::EventStream};
+use yazi_term::{TERM, event::{Event, KeyEventKind, MouseEventKind}, stream::EventStream};
 use yazi_tty::{TTY, TtyWriter, sequence::{DisableBracketedPaste, DisableClipboard, DisableColorSchemeUpdates, DisableDrag, DisableDrop, DisableFocusChange, DisableMouseCapture, EnableBracketedPaste, EnableClipboard, EnableColorSchemeUpdates, EnableDrag, EnableDrop, EnableFocusChange, EnableMouseCapture, EnterAlternateScreen, If, LeaveAlternateScreen, PopKeyboardFlags, PushKeyboardFlags, RestoreCursorStyle, SetTitle, ShowCursor}};
 
 use crate::{RatermBackend, RatermOption, RatermState};
@@ -75,6 +75,7 @@ impl Raterm {
 			return EMULATOR.stop();
 		}
 
+		Self::mouse_motion(false).ok();
 		_ = writef!(
 			TTY.writer(),
 			"{}{PopKeyboardFlags}{DisableDrop}{DisableDrag}{}{}{DisableColorSchemeUpdates}{DisableFocusChange}{DisableClipboard}{DisableBracketedPaste}{ShowCursor}{LeaveAlternateScreen}",
@@ -94,7 +95,10 @@ impl Raterm {
 				match rx.recv().await {
 					Some(Ok(event)) => match event {
 						Event::Key(key) if key.kind == KeyEventKind::Release => continue,
-						Event::Mouse(mouse) if !YAZI.mgr.mouse_events.get().contains(mouse.kind.into()) => {
+						Event::Mouse(mouse)
+							if !YAZI.mgr.mouse_events.get().intersects(mouse.kind.into())
+								&& !(mouse.kind == MouseEventKind::Moved && STATE.get().motion) =>
+						{
 							continue;
 						}
 						_ => yazi_shared::event::Event::Term(event).emit(),
@@ -109,6 +113,28 @@ impl Raterm {
 		})
 	}
 
+	pub fn mouse_motion(enabled: bool) -> io::Result<()> {
+		let mut state = STATE.get();
+		if !state.mouse || state.motion == enabled {
+			return Ok(());
+		}
+
+		// All-motion and button-motion are mutually exclusive in terminals.
+		if enabled {
+			writef!(TTY.writer(), "\x1b[?1003h")?;
+		} else {
+			writef!(TTY.writer(), "\x1b[?1003l\x1b[?1002h")?;
+		}
+		state.motion = enabled;
+		STATE.set(state);
+		Ok(())
+	}
+
+	pub fn draw_transient(&mut self, f: impl FnOnce(&mut Frame)) -> io::Result<()> {
+		self.last_area = Rect::ZERO;
+		self.inner.draw(f).map(drop)
+	}
+
 	pub fn draw(&mut self, f: impl FnOnce(&mut Frame)) -> io::Result<()> {
 		let last = self.inner.draw(f)?;
 
@@ -121,9 +147,14 @@ impl Raterm {
 	pub fn draw_partial(&mut self, f: impl FnOnce(&mut Frame)) -> io::Result<()> {
 		self.inner.draw(|frame| {
 			let buffer = frame.buffer_mut();
-			for y in self.last_area.top()..self.last_area.bottom() {
-				for x in self.last_area.left()..self.last_area.right() {
-					buffer[(x, y)] = self.last_buffer[(x, y)].clone();
+			if buffer.area == self.last_buffer.area {
+				buffer.content.clone_from(&self.last_buffer.content);
+			} else {
+				let overlap = buffer.area.intersection(self.last_buffer.area);
+				for y in overlap.top()..overlap.bottom() {
+					for x in overlap.left()..overlap.right() {
+						buffer[(x, y)].clone_from(&self.last_buffer[(x, y)]);
+					}
 				}
 			}
 

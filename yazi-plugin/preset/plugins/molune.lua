@@ -51,8 +51,24 @@ end)
 
 local context = ya.sync(function()
 	local file = cx.tab.current.hovered
-	return file and ui.printable(file.name), cx.tab.current.cwd.spec.scheme == "trash", #cx.tab.selected
+	local source = #cx.yanked == 1 and cx.yanked[1]
+	return file and tostring(file.url.physical), file and file.name, file and file.stat.is_dir,
+		file and file.stat.is_file and not file.stat.is_link, cx.tab.current.cwd.spec.scheme == "trash",
+		#cx.tab.selected, #cx.yanked > 0, source and source.stat.is_file and not source.stat.is_link and tostring(source.url.physical), cx.yanked.is_cut
 end)
+
+local clear_cut = ya.sync(function(_, path)
+	if cx.yanked.is_cut and #cx.yanked == 1 and tostring(cx.yanked[1].url.physical) == path then
+		ya.emit("unyank", {})
+	end
+end)
+
+local function unchanged(url, before)
+	local now = fs.lstat(url)
+	return now and now.is_file and not now.is_link
+		and now.dev == before.dev and now.ino == before.ino and now:hash(true) == before:hash(true)
+end
+
 
 local begin_move = ya.sync(function(state, prompt)
 	if state.moving then
@@ -123,7 +139,12 @@ function M:entry(job)
 	elseif action == "move-to" or action == "move-path" then
 		self:move_to(action == "move-path")
 	elseif action == "context" or action == "context-folder" then
-		self:context_menu(action == "context-folder")
+		self:context_menu(job, action == "context-folder")
+	elseif action == "checksum" then
+		local path = hovered()
+		if path then
+			self:checksum(path)
+		end
 	elseif action == "new" or action == "find" then
 		require("directory"):entry(job)
 	elseif action == "view" then
@@ -171,52 +192,147 @@ function M:entry(job)
 	end
 end
 
-function M:context_menu(folder)
-	local name, trash, count = context()
-	local title = "Folder actions"
-	local actions
+function M:context_menu(job, folder)
+	local path, name, is_dir, is_file, trash, count, yanked, source, cut = context()
+	local title, actions
 	if folder or not name then
+		title = "Current folder"
+		actions = { { "Paste into this folder", "plugin", { "molune", "paste" } } }
+	elseif trash then
+		title = ui.printable(name)
 		actions = {
-			{ "New file or folder", "plugin", { "molune", "new" } },
-			{ "Find in this folder", "plugin", { "molune", "find" } },
-			{ "Paste", "plugin", { "molune", "paste" } },
-			{ "Paste image from clipboard", "plugin", { "molune", "paste-image" } },
-			{ "Change view", "plugin", { "molune", "view" } },
-			{ "Sort files", "plugin", { "molune", "sort" } },
-			{ "Toggle hidden files", "hidden", { "toggle" } },
-			{ "Restore from Trash…", "plugin", { "trash" } },
+			{ "Restore to original location", "plugin", { "trash", "restore" } },
+			{ "Inspect", "spot" },
+			{ "Delete permanently", "remove", { permanently = true } },
 		}
 	else
-		title = count > 1 and string.format("%d selected items", count) or name
-		if trash then
-			actions = {
-				{ "Restore to original location", "plugin", { "trash", "restore" } },
-				{ "Inspect", "spot" },
-				{ "Delete permanently", "remove", { permanently = true } },
-			}
-		else
-			actions = {
-				{ "Open", "plugin", { "molune", "activate" } },
-				{ "Rename", "rename", { cursor = "before_ext" } },
-				{ "Copy", "yank" },
-				{ "Cut", "yank", { cut = true } },
-				{ "Move to path…", "plugin", { "molune", "move-path" } },
-				{ "Copy path", "copy", { "path" } },
-				{ "Inspect", "spot" },
-				{ "Move to Trash", "remove" },
-			}
+		title = count > 1 and string.format("%d selected items", count) or ui.printable(name)
+		actions = {
+			{ "Open", "plugin", { "molune", "activate" } },
+			{ "Copy", "yank" },
+			{ "Cut", "yank", { cut = true } },
+		}
+		if is_dir and yanked then
+			actions[#actions + 1] = { "Paste into folder", "paste", { target = Url(path) } }
+		elseif is_file and source and source ~= path and Url(source).spec.is_regular and Url(path).spec.is_regular then
+			actions[#actions + 1] = { "Paste and replace file…", "replace" }
 		end
+		if is_file then
+			actions[#actions + 1] = { "Read SHA checksum…", "checksum" }
+		end
+		actions[#actions + 1] = { "Rename", "rename", { cursor = "before_ext" } }
+		actions[#actions + 1] = { "Copy path", "copy", { "path" } }
+		actions[#actions + 1] = { "Inspect", "spot" }
+		actions[#actions + 1] = { "Move to Trash", "remove" }
 	end
 
 	local labels = {}
 	for i, action in ipairs(actions) do
 		labels[i] = action[1]
 	end
-	local choice = ya.pick { title = title, items = labels, pos = { "center", w = 46, h = #labels + 2 } }
+	local pos = { "center", w = 42, h = #labels + 2 }
+	local x, y = tonumber(job.args[2]), tonumber(job.args[3])
+	if x and y then
+		pos[1], pos.x, pos.y = "top-left", x, y
+	end
+	local choice = ya.pick { title = title, items = labels, pos = pos }
 	if choice then
 		local action = actions[choice]
-		ya.emit(action[2], action[3] or {})
+		if action[2] == "replace" then
+			self:replace_file(source, path, cut, job.scope)
+		elseif action[2] == "checksum" then
+			self:checksum(path)
+		else
+			ya.emit(action[2], action[3] or {})
+		end
 	end
+end
+
+function M:checksum(path)
+	local mode = ya.pick { title = "Read SHA checksum", items = { "SHA-256", "SHA-512" },
+		pos = { "center", w = 36, h = 4 } }
+	if not mode then
+		return
+	end
+
+	local bits = mode == 1 and 256 or 512
+	local url = Url(path)
+	local digest, err = fs.sha(url, bits)
+	if not digest then
+		return notify(err)
+	end
+
+	if ya.confirm {
+		title = ui.Line("SHA-" .. bits .. " · " .. ui.printable(url.name or path)),
+		body = ui.Text(digest .. "\n\nCopy checksum to clipboard?"):wrap(ui.Wrap.YES),
+		pos = { "center", w = 70, h = 9 },
+	} then
+		ya.clipboard(digest)
+	end
+end
+
+function M:replace_file(source, target, cut, scope)
+	local from, to = Url(source), Url(target)
+	local src, dest = fs.lstat(from), fs.lstat(to)
+	if not src or not src.is_file or src.is_link or not dest or not dest.is_file or dest.is_link then
+		return notify("Replacement requires two regular local files.")
+	elseif src.dev == dest.dev and src.ino ~= 0 and src.ino == dest.ino then
+		return notify("The source and destination are the same file.")
+	end
+
+	if not ya.confirm {
+		title = ui.Line("Are you sure you want to overwrite this file?"),
+		body = ui.Text(ui.printable(target) .. "\n\nReplace it with " .. ui.printable(source)):wrap(ui.Wrap.YES),
+		pos = { "center", w = 68, h = 10 },
+	} then
+		return
+	end
+
+	if not unchanged(from, src) or not unchanged(to, dest) then
+		return notify("The source or destination changed. Review the files and try again.")
+	end
+
+	if cut then
+		local moved, err = fs.rename(from, to)
+		if moved then
+			clear_cut(source)
+			return ya.emit("refresh", {})
+		elseif err.kind ~= "CrossesDevices" then
+			return notify(err)
+		end
+	end
+
+	local staging, err = fs.unique_dir(to.parent:join(".molune-replace"))
+	if not staging then
+		return notify(err)
+	end
+
+	local staged = staging:join("content")
+	local task = ya.task("copy", { from = ya.clone(from), to = ya.clone(staged), scope = scope }):spawn()
+	if not task() then
+		fs.remove_dir_all(staging)
+		return notify("Copy failed. The original file was preserved.")
+	elseif not unchanged(from, src) or not unchanged(to, dest) then
+		fs.remove_dir_all(staging)
+		return notify("A file changed during the copy. The destination was preserved.")
+	end
+
+	local moved, replace_err = fs.rename(staged, to)
+	fs.remove_dir_all(staging)
+	if not moved then
+		return notify(replace_err)
+	elseif cut then
+		local removed, remove_err
+		if unchanged(from, src) then
+			removed, remove_err = fs.remove_file(from)
+		end
+		if removed then
+			clear_cut(source)
+		else
+			notify(remove_err or "The destination was replaced, but the source was kept because it changed.")
+		end
+	end
+	ya.emit("refresh", {})
 end
 
 function M:move_to(prompt)
