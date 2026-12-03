@@ -1,16 +1,20 @@
 <div align="center">
-  <img src="assets/molune.png" width="112" alt="">
-  <h1>Molune</h1>
-  <p>A terminal file manager with a familiar desktop layout and a keyboard-first workflow.</p>
-  <p><a href="#installation">Install</a> · <a href="#everyday-use">Use</a> · <a href="#configuration">Configure</a> · <a href="#project-status">Project status</a></p>
+  
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/molune-splash.png">
+  <img src="docs/logo-light.png" alt="A terminal file manager with a familiar desktop layout and a keyboard-first workflow." width="360">
+</picture>
+  
+[![Latest release](https://img.shields.io/github/v/release/golune/molune?sort=semver&style=flat)](https://github.com/golune/molune/releases/latest)
+[![License: MIT](https://img.shields.io/static/v1?label=license&message=MIT&style=flat)](LICENSE)
+
 </div>
 
-![Molune terminal file manager preview](molune-preview1.png)
-
 <details>
-<summary>View the second screenshot</summary>
+<summary>Current aesthetic status</summary>
 
-![Additional Molune preview](molune-preview2.png)
+![Molune splash screen preview](molune-preview1.png)
+![Molune file-manager preview](molune-preview2.png)
 
 </details>
 
