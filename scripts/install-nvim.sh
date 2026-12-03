@@ -39,7 +39,7 @@ if [[ -L "$dest" ]] || [[ -e "$dest" && ! -f "$dest/.molune-managed" ]]; then
 fi
 
 build_dir=$repo/target
-(cd "$repo" && cargo build --locked --target-dir "$build_dir" -p yazi-fm -p yazi-cli --bin molune --bin mo)
+(cd "$repo" && cargo build --locked --release --target-dir "$build_dir" -p yazi-fm -p yazi-cli --bin molune --bin mo)
 
 mkdir -p -- "$(dirname -- "$dest")"
 stage=$(mktemp -d "$(dirname -- "$dest")/.molune-install.XXXXXX")
@@ -66,8 +66,8 @@ cp "$upstream/LICENSE" "$plugin/LICENSE"
 cp -R "$upstream/lua/yazi" "$plugin/lua/molune"
 cp "$upstream/lua/yazi.lua" "$plugin/lua/molune.lua"
 cp "$upstream/plugin/yazi.lua" "$plugin/plugin/molune.lua"
-install "$build_dir/debug/molune" "$plugin/bin/molune"
-install "$build_dir/debug/mo" "$plugin/bin/mo.bin"
+install "$build_dir/release/molune" "$plugin/bin/molune"
+install "$build_dir/release/mo" "$plugin/bin/mo.bin"
 cat > "$plugin/bin/mo" <<'WRAPPER'
 #!/bin/sh
 MOLUNE_PROFILE=1 exec "$(dirname -- "$0")/mo.bin" "$@"

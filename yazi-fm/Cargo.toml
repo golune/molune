@@ -46,6 +46,8 @@ yazi-watcher   = { path = "../yazi-watcher", version = "26.9.1" }
 yazi-widgets   = { path = "../yazi-widgets", version = "26.9.1" }
 
 # External dependencies
+argon2 = { version = "0.6.0", features = [ "zeroize" ] }
+zeroize = "1.9.2"
 anyhow             = { workspace = true }
 clap               = { workspace = true }
 clap_complete      = { workspace = true }

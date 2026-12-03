@@ -35,6 +35,10 @@ impl<'a> Executor<'a> {
 	fn null(&mut self, _action: ActionCow) -> Result<Data> { succ!() }
 
 	fn app(&mut self, action: ActionCow) -> Result<Data> {
+		if action.name == "lock" {
+			self.app.activate_lock()?;
+			succ!();
+		}
 		let cx = &mut Ctx::new(&action, &mut self.app.core)?;
 
 		macro_rules! on {

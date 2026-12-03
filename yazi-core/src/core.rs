@@ -17,6 +17,7 @@ pub struct Core {
 	pub which:   Which,
 	pub notify:  Notify,
 	pub term:    Option<Raterm>,
+	pub locked:  bool,
 }
 
 impl Core {
@@ -32,6 +33,7 @@ impl Core {
 			which:   Default::default(),
 			notify:  Default::default(),
 			term:    Some(term),
+			locked:  false,
 		}
 	}
 

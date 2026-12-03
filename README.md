@@ -34,11 +34,12 @@ Install Rust 1.99 or newer, Git, and a C toolchain. From the checkout, install b
 ```sh
 git clone --branch molune https://github.com/golune/molune.git
 cd molune
-cargo install --locked --path yazi-fm --bin molune
-cargo install --locked --path yazi-cli --bin mo
+cargo build --locked --release -p yazi-fm -p yazi-cli --bin molune --bin mo
+mkdir -p "$HOME/.local/bin"
+install -m 755 target/release/molune target/release/mo "$HOME/.local/bin/"
 ```
 
-If your shell cannot find the binaries, add `~/.cargo/bin` to your `PATH`. For development, run `cargo run --locked -p yazi-fm --bin molune` from the checkout.
+Add `~/.local/bin` to your `PATH`. To try the release build before installing it, run `./target/release/molune` from the checkout.
 
 ### Arch Linux and derivatives
 
@@ -85,6 +86,7 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | **Ctrl+Shift+V** | Paste a clipboard image directly when the terminal forwards this shortcut. |
 | **`g t` / Ctrl+Shift+Z** | Open Trash or restore items from Trash, respectively. |
 | **Shift+S / F1** | Open searchable shortcuts. |
+| **F12** | Lock the current Molune session when a password verifier is configured. |
 | **Ctrl+J** | Open Tasks. Enter inspects a task and **x** cancels it or dismisses its failure. |
 | **`g u` / `g n`** | Open Devices or Network. |
 
@@ -104,6 +106,8 @@ Press **Shift+F**, enter part of a name, then choose a match with the arrow keys
 
 The built-in search matches literal text and puts prefix matches first. To rank fuzzy matches, install `fzf` and set `search_backend = "fzf"` under `[mgr]`. Molune runs fzf in the background and shows its results in the same picker, best matches first. If fzf cannot run, Molune falls back to the built-in search.
 
+Press **Esc** to cancel a filename or search prompt immediately. While a prompt is open, ordinary text goes to that prompt. It never falls through to the file manager’s shortcuts.
+
 ### Clipboard images
 
 Copy an image, navigate to the destination folder, then press **Shift+P**. The filename popup selects the part before the extension so you can type a name immediately. Press Enter to save or Ctrl+C to cancel. If the name already exists, Molune asks for confirmation before replacing it. Choosing **No** keeps the existing file.
@@ -112,7 +116,7 @@ If you have files queued for paste, use **Ctrl+Shift+V** when the terminal forwa
 
 ### Context menus and checksums
 
-Right-click a file or folder for actions such as Copy, Cut, Rename, and Inspect. Right-click empty space to paste into the current directory, or right-click a folder and choose **Paste into folder** to paste without opening it. Both use unique names when an item already exists.
+Right-click a file or folder for actions such as Copy, Cut, Rename, and Inspect. Both **Move to Trash…** and **Delete permanently…** always ask for confirmation from this menu. Right-click empty space to paste into the current directory, or right-click a folder and choose **Paste into folder** to paste without opening it. Both use unique names when an item already exists.
 
 With one regular local file copied or cut, right-click another regular local file and choose **Paste and replace file…**. Review both paths and confirm with **Yes** or **No**. The copy is staged before replacing the destination. Hover to highlight a menu option, and click to choose it.
 
@@ -189,6 +193,28 @@ preload_without_preview = false
 
 Use [Yazi’s configuration documentation](https://yazi-rs.github.io/docs/configuration/overview) for inherited settings and plugin APIs. Use `mo --help` for commands specific to Molune’s companion executable.
 
+### Optional session lock
+
+Molune ships with the lock disabled. Generate a verifier using Bash without placing the password in shell history or command-line arguments.
+
+```bash
+read -rs -p 'Molune lock password: ' password
+printf '\n' >&2
+printf '%s' "$password" | mo lock-hash
+unset password
+```
+
+Copy the generated Argon2id verifier to `molune.toml` and restart Molune.
+
+```toml
+[mgr]
+lock_hash = '$argon2id$v=19$m=19456,t=2,p=1$…'
+```
+
+Press **F12** from the file pane to lock the session. Type the password and press **Enter** to unlock. **Esc** clears the unlock input. File jobs already in progress can continue. Use an empty `lock_hash` to disable the shortcut.
+
+The lock protects the Molune interface during casual access. Use your operating-system screen lock for system-wide protection. Files, other terminals, and existing terminal scrollback remain accessible outside Molune.
+
 ## Neovim and LazyVim
 
 Run the installer from the checkout.
@@ -197,7 +223,7 @@ Run the installer from the checkout.
 ./scripts/install-nvim.sh
 ```
 
-It installs a user-local adapter based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) and detects a typical LazyVim setup. Pass `--lazyvim` to generate a lazy.nvim spec or `--native` to use Neovim’s built-in package loader. Both modes honor `NVIM_APPNAME` and the XDG config and data paths.
+It builds the release binaries and installs a user-local adapter based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) and detects a typical LazyVim setup. Pass `--lazyvim` to generate a lazy.nvim spec or `--native` to use Neovim’s built-in package loader. Both modes honor `NVIM_APPNAME` and the XDG config and data paths.
 
 - Use `:Molune` at the current file, `:Molune cwd` at Neovim’s working directory, or **`<leader>fm`** with the generated LazyVim spec.
 - **Project Root** in Places points to the nearest Git root or Neovim’s working directory.
@@ -222,9 +248,11 @@ After some optimization, this 103 MiB stat dropped to 83 MiB.
 
 For performance comparisons, record the build profile, terminal size and image protocol, directory contents, and whether previews are enabled. Debug and release measurements should be compared separately.
 
-You may contact me at [wizard@cuck.stream](mailto:wizard@cuck.stream) for performance suggestions, security inquiries, etc.
-FYI, this is extremely vibe-coded. Yazi provided the foundation, ChatGPT employed the changes. Those changes make $3 a year.
-This project was mainly created in order to bridge the gap between terminal-first workflows and desktop-first workflows. I love terminal file-managers, but I personally cannot find myself getting accustomed to using Yazi, despite how amazing it is. This is for a niche audience, not necessarily for everyone.
+## About the project and contact
+
+I started Molune to bridge terminal-first and desktop-first file management. Yazi provides the foundation, and Molune keeps the folder layout and mouse workflows I’m used to in desktop file managers. I developed the changes with ChatGPT’s help. The project brings in about $3 a year. The project is built for users who want that specific combination.
+
+Email [wizard@cuck.stream](mailto:wizard@cuck.stream) about reproducible bugs, performance measurements, security reports, accessibility, documentation, packaging, feature ideas, or contributing. For bug reports, include your OS, terminal, Molune version, and steps to reproduce. For security reports, please email me privately.
 
 ## License
 

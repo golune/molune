@@ -16,6 +16,10 @@ impl Actor for Title {
 	const NAME: &str = "title";
 
 	fn act(cx: &mut Ctx, form: Self::Form) -> Result<Data> {
+		if cx.core.locked {
+			succ!();
+		}
+
 		let s = form.value.unwrap_or_else(|| format!("Molune: {}", cx.active().name()).into());
 		writef!(TTY.writer(), "{}", SetTitle(&s))?;
 

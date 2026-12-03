@@ -17,6 +17,14 @@ impl<'a> Dispatcher<'a> {
 	pub(super) fn new(app: &'a mut App) -> Self { Self { app } }
 
 	pub(super) fn dispatch(&mut self, event: Event) {
+		let event = if self.app.core.locked {
+			match self.app.lock.event(event) {
+				Some(event) => event,
+				None => return,
+			}
+		} else {
+			event
+		};
 		let result = match event {
 			Event::Call(action) => Ok(self.dispatch_call(action)),
 			Event::Seq(actions) => Ok(self.dispatch_seq(actions)),

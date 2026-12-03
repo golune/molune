@@ -6,6 +6,7 @@
 [mgr]
 
 keymap = [
+	{ on = "<F12>", run = "app:lock", desc = "Lock Molune if configured" },
 	{ on = "<Esc>", run = "plugin --mode=sync molune escape", desc = "Cancel move, dismiss mode, or go to parent" },
 	{ on = "<C-[>", run = "plugin --mode=sync molune escape", desc = "Cancel move, dismiss mode, or go to parent" },
 	{ on = "q",     run = "quit",               desc = "Quit the process" },

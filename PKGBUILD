@@ -48,7 +48,7 @@ package() {
   cd molune
   install -Dm755 target/release/{molune,mo} -t "$pkgdir/usr/bin"
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
-  install -Dm644 assets/molune.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 assets/molune.desktop "$pkgdir/usr/share/applications/molune.desktop"
   local icons="$pkgdir/usr/share/icons/hicolor/512x512/apps"
   install -dm755 "$icons"
   magick assets/molune.png -resize 512x512 -background none -gravity center -extent 512x512 "$icons/molune.png"

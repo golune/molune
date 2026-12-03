@@ -15,6 +15,9 @@ impl Actor for Peek {
 	const NAME: &str = "peek";
 
 	fn act(cx: &mut Ctx, form: Self::Form) -> Result<Data> {
+		if cx.core.locked {
+			succ!();
+		}
 		if LAYOUT.get().preview.is_empty() {
 			cx.preview_mut().folder_lock = None;
 			succ!(cx.preview_mut().reset());

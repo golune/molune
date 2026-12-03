@@ -1,6 +1,6 @@
 yazi_macro::mod_pub!(cache cmp dds env package shared);
 
-yazi_macro::mod_flat!(args);
+yazi_macro::mod_flat!(args lock_hash);
 
 use clap::Parser;
 use yazi_macro::{errln, outln};
@@ -101,6 +101,7 @@ async fn run() -> anyhow::Result<()> {
 			}
 		}
 
+		Command::LockHash => LockHash::run()?,
 		Command::Env => {
 			yazi_tty::init();
 			yazi_term::setup()?;

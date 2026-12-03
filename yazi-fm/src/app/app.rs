@@ -15,16 +15,18 @@ use crate::Dispatcher;
 
 pub(crate) struct App {
 	pub(crate) core: Core,
+	pub(crate) lock: super::Lock,
 
 	pub(super) need_render: u8,
 	pub(crate) last_render: Instant,
-	next_render:            Option<Duration>,
+	pub(super) next_render: Option<Duration>,
 }
 
 impl App {
 	fn make(term: Raterm) -> Self {
 		Self {
 			core: Core::make(term),
+			lock: Default::default(),
 
 			need_render: 0,
 			last_render: Instant::now(),
@@ -99,8 +101,8 @@ impl App {
 
 		if self.core.term.is_some() {
 			let layer = self.core.layer();
-			Raterm::mouse_motion(matches!(layer, Layer::Pick | Layer::Confirm)
-				|| (layer == Layer::Mgr && YAZI.mgr.focus_follows_mouse))?;
+			Raterm::mouse_motion(!self.core.locked && (matches!(layer, Layer::Pick | Layer::Confirm)
+				|| (layer == Layer::Mgr && YAZI.mgr.focus_follows_mouse)))?;
 		}
 		self.next_render = Duration::from_millis(10).checked_sub(self.last_render.elapsed());
 		if self.next_render.is_none() {

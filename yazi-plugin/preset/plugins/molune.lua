@@ -203,7 +203,7 @@ function M:context_menu(job, folder)
 		actions = {
 			{ "Restore to original location", "plugin", { "trash", "restore" } },
 			{ "Inspect", "spot" },
-			{ "Delete permanently", "remove", { permanently = true } },
+			{ "Delete permanently…", "remove", { permanently = true, confirm = true } },
 		}
 	else
 		title = count > 1 and string.format("%d selected items", count) or ui.printable(name)
@@ -223,7 +223,8 @@ function M:context_menu(job, folder)
 		actions[#actions + 1] = { "Rename", "rename", { cursor = "before_ext" } }
 		actions[#actions + 1] = { "Copy path", "copy", { "path" } }
 		actions[#actions + 1] = { "Inspect", "spot" }
-		actions[#actions + 1] = { "Move to Trash", "remove" }
+		actions[#actions + 1] = { "Move to Trash…", "remove", { confirm = true } }
+		actions[#actions + 1] = { "Delete permanently…", "remove", { permanently = true, confirm = true } }
 	end
 
 	local labels = {}

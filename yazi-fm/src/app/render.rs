@@ -20,6 +20,10 @@ impl App {
 		self.last_render = Instant::now();
 		NEED_RENDER.store(0, Ordering::Relaxed);
 
+		if self.core.locked && self.render_lock()? {
+			succ!();
+		}
+
 		if self.need_render == /* partial */ 1 {
 			return self.render_partially();
 		}

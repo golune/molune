@@ -38,6 +38,8 @@ pub(super) enum Command {
 	/// Manage the cache.
 	#[command(subcommand)]
 	Cache(CommandCache),
+	/// Generate an Argon2id lock verifier from a password supplied on stdin.
+	LockHash,
 	/// Print environment and configuration information.
 	Env,
 	/// Complete shell input.

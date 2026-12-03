@@ -3,7 +3,7 @@ use yazi_actor::act;
 use yazi_config::{KEYMAP, keymap::{Chord, Key}};
 use yazi_core::{Ctx, which::WhichOpt};
 use yazi_shared::Layer;
-use yazi_term::event::KeyEvent;
+use yazi_term::event::{KeyCode, KeyEvent};
 
 use crate::{Dispatcher, app::App};
 
@@ -18,11 +18,17 @@ impl<'a> Router<'a> {
 		use Layer as L;
 
 		let core = &mut self.app.core;
-		if core.help.visible && core.help.r#type(&key)? {
+		if key.code == KeyCode::Escape && matches!(core.layer(), L::Input | L::Cmp) {
+			let cx = &mut Ctx::active(core);
+			act!(input:close, cx)?;
+			return Ok(true);
+		}
+		if key.code != KeyCode::Escape && core.help.visible && core.help.r#type(&key)? {
 			return Ok(true);
 		}
 
-		if let Some(mut guard) = core.input.lock_mut()
+		if key.code != KeyCode::Escape
+			&& let Some(mut guard) = core.input.lock_mut()
 			&& guard.r#type(&key)?
 		{
 			return Ok(true);

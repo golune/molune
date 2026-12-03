@@ -7,6 +7,8 @@ pub struct RemoveForm {
 	#[serde(default)]
 	pub force:       bool,
 	#[serde(default)]
+	pub confirm:     bool,
+	#[serde(default)]
 	pub permanently: bool,
 	#[serde(default)]
 	pub hovered:     bool,

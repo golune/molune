@@ -74,8 +74,7 @@ rustPlatform.buildRustPackage {
         -extent "$RES"x"$RES" $out/share/icons/hicolor/"$RES"x"$RES"/apps/molune.png
     done
 
-    mkdir -p $out/share/applications
-    install -m644 assets/molune.desktop $out/share/applications/
+    install -Dm644 assets/molune.desktop "$out/share/applications/molune.desktop"
   '';
 
   meta = {

@@ -28,6 +28,8 @@ yazi-tty      = { path = "../yazi-tty", version = "26.9.1" }
 yazi-version  = { path = "../yazi-version", version = "26.9.1" }
 
 # External dependencies
+argon2 = { version = "0.6.0", features = [ "getrandom", "zeroize" ] }
+zeroize = "1.9.2"
 anyhow        = { workspace = true }
 clap          = { workspace = true }
 clap_complete = { workspace = true }

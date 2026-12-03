@@ -96,6 +96,7 @@ impl Conn {
 		let pool = deadpool::managed::Pool::builder(Self { config })
 			.runtime(deadpool::Runtime::Tokio1)
 			.max_size(8)
+			.wait_timeout(Some(Duration::from_secs(45)))
 			.create_timeout(Some(Duration::from_secs(45)))
 			.build()
 			.unwrap();

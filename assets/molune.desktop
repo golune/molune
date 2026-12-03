@@ -1,11 +1,12 @@
 [Desktop Entry]
 Name=Molune
 Icon=molune
-Comment=Terminal file manager with pinned Places
+GenericName=Terminal File Manager
+Comment=Browse and organize files with an icon grid, pinned folders, and keyboard shortcuts
 Terminal=true
 TryExec=molune
-Exec=molune %f
+Exec=molune -- %f
 Type=Application
-MimeType=inode/directory
-Categories=System;FileManager;FileTools;ConsoleOnly
-Keywords=File;Manager;Explorer;Browser;Launcher
+MimeType=inode/directory;
+Categories=System;FileManager;FileTools;ConsoleOnly;
+Keywords=File;Manager;Explorer;Browser;Launcher;
