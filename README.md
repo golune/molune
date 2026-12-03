@@ -244,13 +244,13 @@ It builds the release binaries and installs a user-local adapter based on [yazi.
 | Performance | System allocator by default, a small splash asset, bounded cached listings and task logs, and progress updates driven by task activity. |
 
 In one debug run through 13 directories with 65,000 files, the default history limit lowered settled RSS from about 103 MiB to 93 MiB compared with an effectively uncapped history.
-After some optimization, this 103 MiB stat dropped to 83 MiB.
+After some optimization, this ~103 MiB stat dropped to ~84 MiB.
 
 For performance comparisons, record the build profile, terminal size and image protocol, directory contents, and whether previews are enabled. Debug and release measurements should be compared separately.
 
 ## About the project and contact
 
-I started Molune to bridge terminal-first and desktop-first file management. Yazi provides the foundation, and Molune keeps the folder layout and mouse workflows I’m used to in desktop file managers. I developed the changes with ChatGPT’s help. The project brings in about $3 a year. The project is built for users who want that specific combination.
+I started Molune to bridge terminal-first and desktop-first file management. Yazi provides the foundation, and Molune keeps the folder layout and mouse workflows I’m used to in desktop file managers. I developed the changes with ChatGPT’s help. The project is built for users who want that specific combination.
 
 Email [wizard@cuck.stream](mailto:wizard@cuck.stream) about reproducible bugs, performance measurements, security reports, accessibility, documentation, packaging, feature ideas, or contributing. For bug reports, include your OS, terminal, Molune version, and steps to reproduce. For security reports, please email me privately.
 
