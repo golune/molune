@@ -248,6 +248,7 @@ Molune can use your SSH agent. It checks a configured host-key fingerprint or yo
 <summary><b>Configuration and optional session lock</b></summary>
 
 ## Configuration
+See the [complete configuration reference](CONFIG.md) for every setting, including inherited Yazi options.
 
 Molune reads `molune.toml` from `$XDG_CONFIG_HOME/molune` (usually `~/.config/molune`) on Unix and from `%APPDATA%\molune\config` on Windows. Set `MOLUNE_CONFIG_HOME` to an absolute path to use a different directory. Keep `keymap.toml`, `theme.toml`, `vfs.toml`, and `init.lua` there as well.
 
