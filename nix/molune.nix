@@ -18,6 +18,9 @@
   jq,
   poppler-utils,
   _7zz,
+  libarchive,
+  gnutar,
+  tmux,
   ffmpeg,
   fd,
   ripgrep,
@@ -45,6 +48,9 @@ let
     jq
     poppler-utils
     _7zz
+    libarchive
+    gnutar
+    tmux
     ffmpeg
     fd
     ripgrep
