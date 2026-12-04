@@ -15,6 +15,12 @@ rust-version = "1.99.0"
 [profile.dev]
 debug = "line-tables-only"
 
+[profile.dev-small]
+inherits  = "dev"
+debug     = 0
+opt-level = 1
+strip     = "symbols"
+
 [profile.release]
 codegen-units = 1
 lto           = true

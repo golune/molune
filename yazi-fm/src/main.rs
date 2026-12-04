@@ -8,8 +8,16 @@ yazi_macro::mod_pub!(app cmp confirm help input mgr notify pick spot tasks which
 
 yazi_macro::mod_flat!(completion dispatcher executor logs panic renderer root router signals);
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
+	let mut runtime = tokio::runtime::Builder::new_multi_thread();
+	if std::env::var_os("TOKIO_WORKER_THREADS").is_none() {
+		let workers = std::thread::available_parallelism().map_or(1, usize::from).min(2);
+		runtime.worker_threads(workers);
+	}
+	runtime.enable_all().build()?.block_on(run())
+}
+
+async fn run() -> anyhow::Result<()> {
 	let profile = if env!("CARGO_BIN_NAME") == "yazi" { "yazi" } else { "molune" };
 	yazi_fs::Xdg::init_profile(profile);
 
