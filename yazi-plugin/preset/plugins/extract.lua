@@ -164,7 +164,7 @@ function M:try_unpack(pwd)
 	end
 	self.shared.task:progress { workload = 100 }
 
-	local chunks, tail, cur, last = {}, "", 0, 0
+	local stderr, tail, last, encrypted = "", "", 0, false
 	while true do
 		local chunk, event, err = child:read(4096)
 		if not chunk then
@@ -172,8 +172,11 @@ function M:try_unpack(pwd)
 		elseif event == 2 then
 			break
 		elseif event == 1 then
-			chunks[#chunks + 1] = chunk
+			stderr = stderr .. chunk
+			encrypted = encrypted or archive.is_encrypted(stderr) ~= nil
+			stderr = stderr:sub(-8192)
 		else
+			local cur
 			cur, tail = self.parse_progress(tail .. chunk)
 			if cur > last then
 				self.shared.task:progress { processed = cur - last }
@@ -186,10 +189,10 @@ function M:try_unpack(pwd)
 	if not status then
 		fail("Failed to wait for 7zip while extracting '%s': %s", self.from, err)
 	end
+	self.shared.child = nil
 	self.shared.task:progress { processed = 100 - last }
 
-	local stderr = table.concat(chunks)
-	if status.code == 2 and (archive.is_encrypted(stderr) or stderr:lower():find("password", 1, true)) then
+	if status.code == 2 and encrypted then
 		local removed, remove_err = fs.remove_dir_all(tmp)
 		if not removed then
 			fail("Could not clear the extraction directory: %s", remove_err)
