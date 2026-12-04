@@ -1,5 +1,3 @@
-use std::slice;
-
 use ratatui_core::text::{Line, Span, Text};
 use ratatui_widgets::paragraph::{Paragraph, Wrap};
 use yazi_binding::position::Position;
@@ -64,12 +62,28 @@ impl ConfirmCfg {
 		)
 	}
 
-	pub fn overwrite(file: &File) -> Self {
+	pub fn overwrite(file: &File, incoming: Option<&File>) -> Self {
+		fn summary(label: &str, file: &File) -> [Line<'static>; 2] {
+			let stat = file.lstat();
+			let size = if stat.is_dir() { "Folder".into() } else { format!("{} bytes", stat.len) };
+			let modified = stat.mtime.map_or("Unknown".into(), |time| time.to_rfc3339());
+			[
+				Line::raw(format!("{label}  {}", file.url.to_strand().into_string_lossy())),
+				Line::raw(format!("  {size} · Modified {modified}")),
+			]
+		}
+
+		let mut lines = Vec::from(summary("Existing", file));
+		if let Some(incoming) = incoming {
+			lines.push(Line::default());
+			lines.extend(summary("Replace with", incoming));
+		}
+
 		Self::new(
 			YAZI.confirm.overwrite_title.clone(),
 			YAZI.confirm.overwrite_position(),
 			Some(Text::raw(&YAZI.confirm.overwrite_body)),
-			Some(Self::truncate_files(slice::from_ref(file), 1)),
+			Some(lines.into()),
 		)
 	}
 

@@ -46,7 +46,7 @@ impl Actor for Create {
 
 			if !exclusive && !force
 				&& let Some(file) = File::maybe_new(&new).await?
-				&& !ConfirmProxy::show(ConfirmCfg::overwrite(&file)).await
+				&& !ConfirmProxy::show(ConfirmCfg::overwrite(&file, None)).await
 			{
 				return Ok(());
 			}

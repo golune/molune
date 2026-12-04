@@ -127,10 +127,12 @@ impl Rename {
 			return Ok(true);
 		};
 
-		Ok(
-			engine::same_entry(old, new).await.unwrap_or_default().is_same()
-				|| ConfirmProxy::show(ConfirmCfg::overwrite(&file)).await,
-		)
+		if engine::same_entry(old, new).await.unwrap_or_default().is_same() {
+			return Ok(true);
+		}
+
+		let incoming = File::maybe_new(old).await?;
+		Ok(ConfirmProxy::show(ConfirmCfg::overwrite(&file, incoming.as_ref())).await)
 	}
 
 	fn empty_url_part(url: &UrlBuf, by: &str) -> String {
