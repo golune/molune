@@ -106,6 +106,7 @@ function M:try_unpack(pwd)
 
 	local backend_error
 	if self.from.spec.is_regular and M.supported(self.from.name) and pwd == "" then
+		-- Supply a throwaway passphrase so bsdtar never reads the terminal.
 		local output = Command("bsdtar")
 			:arg({
 				"-xf",
@@ -114,6 +115,8 @@ function M:try_unpack(pwd)
 				tostring(tmp.path),
 				"--no-same-owner",
 				"--no-same-permissions",
+				"--passphrase",
+				tmp.name,
 			})
 			:stdin(Command.NULL)
 			:output()
@@ -187,7 +190,12 @@ function M:try_unpack(pwd)
 
 	local stderr = table.concat(chunks)
 	if status.code == 2 and (archive.is_encrypted(stderr) or stderr:lower():find("password", 1, true)) then
-		return nil, true -- Needs a retry
+		local removed, remove_err = fs.remove_dir_all(tmp)
+		if not removed then
+			fail("Could not clear the extraction directory: %s", remove_err)
+		end
+		self.shared.tmps[#self.shared.tmps] = nil
+		return nil, true
 	elseif status.code ~= 0 then
 		fail("7zip exited with code %s while extracting '%s':\n%s", status.code, self.from, stderr)
 	end
