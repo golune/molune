@@ -84,7 +84,7 @@ impl App {
 				if ADAPTOR.supports_splash()
 					&& let Ok(mut logo) = tempfile::NamedTempFile::with_suffix(".png")
 				{
-					if logo.write_all(include_bytes!("../../../assets/molune-splash.png")).is_ok() {
+					if logo.write_all(include_bytes!("../../../assets/molune.png")).is_ok() {
 						_ = ADAPTOR.splash_show(logo.path(), image).await;
 					}
 				}
