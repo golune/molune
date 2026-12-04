@@ -57,6 +57,21 @@ Built upon [Yazi](https://github.com/sxyazi/yazi), Molune is an MIT-licensed for
 
 ## Performance
 
+Molune defaults to at most two Tokio runtime workers. Set `TOKIO_WORKER_THREADS` before launch to choose another count. The optional `dev-small` Cargo profile retains debug assertions and uses light optimization and symbol stripping. Use the ordinary development profile when you need debugger symbols.
+
+| Linux workload | Previous debug build peak RSS | Current debug peak RSS | Current `dev-small` peak RSS |
+| --- | ---: | ---: | ---: |
+| 170 text files | 92.2 MiB | 81.8 MiB | 48.5 MiB |
+| 12,000 text files | 97.5 MiB | 86.0 MiB | 52.4 MiB |
+| 24 PNGs with Sixel previews | 148.4 MiB | 132.9 MiB | 84.6 MiB |
+
+These are medians of two runs per binary on the same Linux machine, using the same presets, benchmark fixtures, and filesystem for the executables. The plain debug baseline predates the worker cap. The smaller profile met 70 MiB in both text listings. Sixel photo previews peaked above that target. On disk, the profile reduced `molune` from 261.7 to 55.6 MiB and `mo` from 206.9 to 42.6 MiB, compared with the current plain debug build.
+
+```sh
+cargo build --locked --profile dev-small --bin molune --bin mo
+python3 scripts/benchmark-dev.py target/dev-small/molune
+```
+
 Molune uses the system allocator by default, bounded cached directory listings and task logs, and activity-driven progress updates. Bundled plugins, preview workers and fallback watchers load when needed. The preview pane starts closed. When opened, it preloads nearby media by default so a photo folder can be browsed without decoding every visible image in the background.
 
 | Linux development workload | Peak RSS, before → after | Settled RSS, before → after | p95 key to next frame, before → after |
@@ -65,7 +80,7 @@ Molune uses the system allocator by default, bounded cached directory listings a
 | 12,000 text files | 87.0 → 87.3 MiB | 87.0 → 87.3 MiB | 52.6 → 51.9 ms |
 | 24 PNGs, 1920×1080, Sixel previews | 162.7 → 144.6 MiB | 162.7 → 144.6 MiB | 30.5 → 29.3 ms |
 
-These are medians of three runs against the `135c47a0` development baseline and the updated build on the same Linux machine. RSS comes from `/proc`. The 118×40 simulated terminal sent 20 navigation keys per run with the splash disabled. The frame measurement ends at the first synchronized frame after each key. It does not measure Sixel decode or display completion. The photo workload used about 11% less peak RSS. The text workloads were within about 0.4 MiB of the baseline.
+The earlier preview and cache measurements above are medians of three runs against the `135c47a0` development baseline and the updated build on the same Linux machine. RSS comes from `/proc`. The 118×40 simulated terminal sent 20 navigation keys per run with the splash disabled. The frame measurement ends at the first synchronized frame after each key. It does not measure Sixel decode or display completion. The photo workload used about 11% less peak RSS. The text workloads were within about 0.4 MiB of the baseline.
 
 Run [the development benchmark](scripts/benchmark-dev.py) with the path to a debug binary. Use separate source checkouts and Cargo target directories when comparing revisions because debug binaries load presets from their source checkout. These results describe development builds and cannot be compared directly with release RSS.
 
@@ -139,7 +154,7 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | **Shift+Z / Shift+Alt+Z** | Create a ZIP or enter and confirm a password for AES-256 encryption. |
 | **Right-click / Shift+F10 / `g m`** | Open context actions. Right-click blank space for paste and creation in the current folder. |
 | **Split / `g v`** | Toggle a second Molune pane in a standalone tmux window. |
-| **Alt+Left / Alt+Right** | Focus the left or right Molune pane when split. |
+| **Alt+Left / Alt+Right** | Switch focus to the other Molune pane when split. |
 | **`c h`** | Read the focused file’s SHA-256 or SHA-512 checksum. |
 | **Ctrl+Shift+V** | Paste a clipboard image directly when the terminal forwards this shortcut. |
 | **`g t` / Ctrl+Shift+Z** | Open Trash or restore items from Trash, respectively. |

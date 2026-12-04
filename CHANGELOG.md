@@ -49,6 +49,8 @@
 
 ### Improved
 
+- Capped the default Tokio runtime worker count and added an optional stripped, lightly optimized development profile that retains debug assertions. See the [development benchmarks](README.md#performance) for measured RSS and executable sizes.
+- Bounded diagnostic output retained by 7-Zip extraction and cleared staging directories after unsuccessful password attempts.
 - Switched the default build to the system allocator, bounded cached directory entries and task logs, and replaced idle task polling with activity-driven progress updates.
 - Deferred loading bundled plugin sources, preview caches and workers, fallback filesystem watchers, and virtual report processing until needed. Reduced redundant theme loading and work during inactive drag-and-drop rendering.
 - Bounded speculative media preloads to nearby entries by default and limited concurrent built-in image decoding. The measured development-build photo workload used about 11% less peak RSS, with text workloads within 0.4 MiB of baseline. See the [performance comparison](README.md#performance).
