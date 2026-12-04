@@ -56,6 +56,7 @@ impl Loader {
 			"mime.remote" => preset!("plugins/mime-remote").into(),
 			"mime.trash" => preset!("plugins/mime-trash").into(),
 			"molune" => preset!("plugins/molune").into(),
+			"split" => preset!("plugins/split").into(),
 			"overwrite" => preset!("plugins/overwrite").into(),
 			"multi" => preset!("plugins/multi").into(),
 			"noop" => preset!("plugins/noop").into(),

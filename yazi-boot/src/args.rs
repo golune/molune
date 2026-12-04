@@ -13,6 +13,10 @@ pub struct Args {
 	#[arg(index = 1, num_args = 1..=9)]
 	pub entries: Vec<StrandBuf>,
 
+	/// Skip the startup splash for this instance
+	#[arg(long)]
+	pub no_splash: bool,
+
 	/// Write the cwd on exit to this file
 	#[arg(long)]
 	pub cwd_file:     Option<PathBuf>,

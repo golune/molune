@@ -46,6 +46,7 @@ fn path() -> Composer<ComposerGet> {
 fn args() -> Composer<ComposerGet> {
 	fn get(lua: &Lua, key: &[u8]) -> mlua::Result<Value> {
 		match key {
+			b"executable" => std::env::current_exe().ok().map(PathBufDyn::from).into_lua(lua),
 			b"entries" => lua.create_sequence_from(BOOT.entries.as_slice())?.into_lua(lua),
 			b"cwd_file" => BOOT.cwd_file.as_ref().map(UrlBuf::from).into_lua(lua),
 			b"chooser_file" => BOOT.chooser_file.as_ref().map(UrlBuf::from).into_lua(lua),

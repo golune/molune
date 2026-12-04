@@ -37,7 +37,7 @@ impl App {
 	pub(crate) async fn serve(mut rx: EventRx) -> Result<()> {
 		let mut app = Self::make(Raterm::start()?);
 		app.bootstrap()?;
-		let pending = if YAZI.mgr.splash && BOOT.chooser_file.is_none() {
+		let pending = if YAZI.mgr.splash && !BOOT.no_splash && BOOT.chooser_file.is_none() {
 			app.splash(&mut rx).await?
 		} else {
 			Vec::new()

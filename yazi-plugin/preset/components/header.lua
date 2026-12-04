@@ -12,6 +12,7 @@ Header = {
 		{ "count", id = 1, order = 1000 },
 		{ "flags", id = 3, order = 1500 },
 		{ "view", id = 2, order = 2000 },
+		{ "split", id = 5, order = 2500 },
 		{ "create", id = 4, order = 3000 },
 	},
 }
@@ -86,13 +87,22 @@ function Header:view()
 		return ""
 	end
 	local mode = self._tab.pref.linemode
-	local label = ({ grid = "Icons", none = "Compact", details = "Details", size = "Size", mtime = "Modified", permissions = "Permissions" })[mode]
+	local label = ({
+		grid = "Icons",
+		none = "Compact",
+		details = "Details",
+		size = "Size",
+		mtime = "Modified",
+		permissions = "Permissions",
+	})[mode]
 	return ui.Span(" " .. (label or "View") .. " ▾ "):style(th.mgr.cwd)
 end
 
-function Header:create()
-	return ui.Span(" (+) "):style(th.mgr.cwd)
-end
+local split_available = os.getenv("TMUX_PANE") ~= nil
+
+function Header:split() return split_available and not rt.args.chooser_file and self._area.w >= 35 and " Split " or "" end
+
+function Header:create() return ui.Span(" (+) "):style(th.mgr.cwd) end
 
 function Header:count()
 	local selected = #self._tab.selected
@@ -123,9 +133,7 @@ function Header:redraw()
 	local row = self._area { h = math.min(1, self._area.h) }
 	local elements = { ui.Line(left):area(row), ui.Line(right):area(row):align(ui.Align.RIGHT) }
 	if self._area.h > 1 and row.w > 0 then
-		elements[#elements + 1] = ui.Line(string.rep("─", row.w))
-			:style(th.mgr.border_style)
-			:area(row { y = row.y + 1 })
+		elements[#elements + 1] = ui.Line(string.rep("─", row.w)):style(th.mgr.border_style):area(row { y = row.y + 1 })
 	end
 	return elements
 end
@@ -144,6 +152,8 @@ function Header:click(event, up)
 		if x >= left and x < width then
 			if action == "create" then
 				return ya.emit("plugin", { "molune", "new" })
+			elseif action == "split" then
+				return ya.emit("plugin", { "split" })
 			elseif action == "view" then
 				return ya.emit("plugin", { "molune", "view" })
 			end
