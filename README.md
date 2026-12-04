@@ -13,7 +13,7 @@ A lightweight file manager combining Yazi-inspired workflows with the familiarit
 
 Your terminal. Your colours. Your aesthetic.
 
-[![Release](https://img.shields.io/github/v/release/golune/molune?sort=semver&style=flat-square&color=8C5862)](https://github.com/golune/molune/releases/latest)
+[![Release](https://img.shields.io/github/v/release/golune/molune?style=flat-square&color=8C5862)](https://github.com/golune/molune/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8C5862?style=flat-square)](LICENSE)
 ![Rust](https://img.shields.io/badge/language-Rust-8C5862?style=flat-square)
 ![Beta](https://img.shields.io/badge/status-beta-8C5862?style=flat-square)
