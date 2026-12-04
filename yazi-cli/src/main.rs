@@ -19,7 +19,8 @@ async fn main() -> anyhow::Result<()> {
 async fn run() -> anyhow::Result<()> {
 	yazi_version::setup!();
 
-	match Args::parse().command {
+	let command = Args::parse().command;
+	match command {
 		Command::Emit(cmd) => {
 			yazi_boot::init_default();
 			let _dds = yazi_dds::init();
@@ -38,7 +39,11 @@ async fn run() -> anyhow::Result<()> {
 			}
 		}
 
-		Command::Exec(cmd) => {
+		Command::Exec(_) | Command::Status => {
+			let cmd = match command {
+				Command::Exec(cmd) => cmd,
+				_ => CommandExec { name: "molune_status".into(), args: Vec::new() },
+			};
 			yazi_boot::init_default();
 			let _dds = yazi_dds::init();
 

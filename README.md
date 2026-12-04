@@ -41,35 +41,33 @@ Built upon [Yazi](https://github.com/sxyazi/yazi), Molune is an MIT-licensed for
 
 | Interface | File operations |
 | --- | --- |
-| Icon grid, list and detailed views | Copy, cut, paste and staged moves |
-| Clickable breadcrumbs and pinned folders | Trash and restoration |
-| Mouse, keyboard and trackpad navigation | Clipboard image saving |
+| Icon grid, list and detailed views | Copy, cut, paste, staged moves and conflict review |
+| Clickable breadcrumbs and editable Places | Trash and restoration |
+| Mouse, keyboard and trackpad navigation with drag selection | Clipboard image saving |
 | Terminal palette inheritance | AES-256 encrypted ZIP archives |
-| Configurable shortcuts and folder rules | SHA-256 and SHA-512 checksums |
-| Animated splash and optional previews | Background tasks and retryable copies |
+| Configurable shortcuts, folder rules and startup profiles | SHA-256 and SHA-512 checksums |
+| Optional animated splash and preview limits | Background tasks and retryable copies |
 
 **Beyond local files:** removable volumes through UDisks2, saved SFTP connections with host-key verification, Neovim and LazyVim integration, Lua plugins and an optional Argon2id-backed interface lock.
 
 | Command | Purpose |
 | --- | --- |
 | `molune` | Browse, preview, organize and transfer files. |
-| `mo` | Manage plugins, inspect the environment and send commands to running Molune instances. |
+| `mo` | Manage plugins, inspect the environment, report status and send commands to running Molune instances. |
 
 ## Performance
 
-**Polish and performance are not mutually exclusive.**
+Molune uses the system allocator by default, bounded cached directory listings and task logs, and activity-driven progress updates. Bundled plugins, preview workers and fallback watchers load when needed. The preview pane starts closed. When opened, it preloads nearby media by default so a photo folder can be browsed without decoding every visible image in the background.
 
-Molune uses the system allocator by default, bounded cached directory listings and task logs, and activity-driven progress updates. Preview work is skipped when the preview pane is closed unless explicitly enabled.
+| Linux development workload | Peak RSS, before → after | Settled RSS, before → after | p95 key to next frame, before → after |
+| --- | ---: | ---: | ---: |
+| 170 text files | 82.8 → 82.4 MiB | 82.8 → 82.4 MiB | 51.8 → 50.6 ms |
+| 12,000 text files | 87.0 → 87.3 MiB | 87.0 → 87.3 MiB | 52.6 → 51.9 ms |
+| 24 PNGs, 1920×1080, Sixel previews | 162.7 → 144.6 MiB | 162.7 → 144.6 MiB | 30.5 → 29.3 ms |
 
-| Debug-build measurement | Settled RSS |
-| --- | ---: |
-| Effectively uncapped history | ~103 MiB |
-| Default history limit | ~93 MiB |
-| Further optimization | ~84 MiB |
+These are medians of three runs against the `135c47a0` development baseline and the updated build on the same Linux machine. RSS comes from `/proc`. The 118×40 simulated terminal sent 20 navigation keys per run with the splash disabled. The frame measurement ends at the first synchronized frame after each key. It does not measure Sixel decode or display completion. The photo workload used about 11% less peak RSS. The text workloads were within about 0.4 MiB of the baseline.
 
-The original debug comparison covered 13 directories containing 65,000 files. The later optimized measurement is reported separately; identical test conditions have not been established here.
-
-For comparisons, record the build profile, terminal size and image protocol, directory contents and preview settings. Compare debug and release measurements separately.
+Run [the development benchmark](scripts/benchmark-dev.py) with the path to a debug binary. Use separate source checkouts and Cargo target directories when comparing revisions because debug binaries load presets from their source checkout. These results describe development builds and cannot be compared directly with release RSS.
 
 ## Installation
 
@@ -124,6 +122,7 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | Shortcut | Action |
 | --- | --- |
 | **Tab / Shift+Tab** | Cycle through pinned folders. |
+| **g p** | Open or edit Places. |
 | **WASD / arrows** | Move through the grid. Left or Up at the first grid item opens its parent. |
 | **Backspace / Esc** | Backspace goes to the parent. Esc first dismisses the active mode or staged move. |
 | **Enter** | Select the focused item. Press again to open it, extract a ZIP, or run an executable. |
@@ -151,6 +150,10 @@ Focus follows the pointer over files and folders by default. This moves focus wh
 
 In the file pane, vertical scrolling moves by rows and horizontal scrolling moves by items. Diagonal gestures use both axes when the terminal sends them as mouse-wheel events. The Places sidebar keeps its vertical scrolling behavior.
 
+Drag with the left button in the file pane to select a rectangle of visible items. Hold **Ctrl** to add the rectangle to the current selection. **Esc** cancels an active drag. Molune blends the overlay with the reported terminal background and uses a reverse-video outline when that color is unavailable. This requires click and drag reports from the terminal. **Enter** remains available for keyboard selection.
+
+Right-click a folder to **Pin to Places**. Right-click its sidebar entry to unpin, label, or reorder it. Use **g p** to open and edit Places from the keyboard. Set `recent_places` to enable a session-only list of recent local directories.
+
 ### Create and find files
 
 Click **(+)** in the top-right toolbar or press **Shift+N**. Choose **File** or **Folder** with WASD, the arrow keys, or the mouse, then enter a name such as `notes.txt` or `Drafts`. Existing items are preserved.
@@ -176,6 +179,9 @@ With one regular local file copied or cut, right-click another regular local fil
 Choose **Read SHA checksum…** from a file’s context menu, or press `c h` on the focused file. Molune reads the file in chunks to calculate SHA-256 or SHA-512. The result can be copied to the clipboard.
 
 ### Moves and Trash
+
+When a normal paste or staged move finds destination conflicts, review the batch and choose **Skip conflicts**, **Keep both**, **Replace existing local regular files**, or **Cancel entire batch**. Keep Both uses the file engine’s non-overwriting destination reservation. Explicit replacement is limited to compatible local regular files and checks source and destination identity before committing. Directory and symlink conflicts can be skipped or kept under another name.
+
 
 Press **Shift+M**, navigate to the destination, and press **Shift+M** again. **Shift+Alt+M** opens a path prompt and displays the proposed destination before confirming. For SFTP, use Copy and Paste, then inspect the copied file before removing its original.
 
@@ -221,6 +227,9 @@ If your Molune directory already contains `yazi.toml`, rename it to `molune.toml
 ```toml
 [mgr]
 pinned_folders = ["~", "~/Projects", "~/Downloads"]
+edit_places = true
+place_labels = { "~/Projects" = "Work" }
+recent_places = 0
 confirm_delete = true
 splash = true
 show_devices = true
@@ -237,17 +246,30 @@ search_backend = "builtin"
 linemode = "details"
 sort_by = "mtime"
 sort_reverse = true
+sort_dir_first = true
 show_hidden = false
+
+[preview]
+max_source_bytes = 0
+disabled_mimes = []
+image_workers = 2
+preload_radius = 1
 
 [tasks]
 preload_without_preview = false
 ```
 
-- Folder rules apply to the named directory. A manually selected view takes precedence while that folder is in tab history.
+- Places starts with `pinned_folders` in configuration order. Interactive edits take precedence and are stored under the Molune state directory. Set `edit_places = false` to use only configuration. `recent_places` defaults to zero and is capped at 50.
+- Folder rules apply to the named directory. They support `sort_dir_first`, `sort_sensitive` and `sort_translit` in addition to the settings shown. A manually selected view takes precedence while that folder is in tab history.
 - For a permanent delete spanning multiple folders, Molune asks for confirmation if any selected item requires it.
 - `history_files` controls the number of file entries to keep in cached directory listings per tab. Molune can remember the cursor and view for a folder while reloading its listing on the next visit.
 - With the preview pane closed, Molune skips preview work. Enable `preload_without_preview` if a plugin needs background preloading with the pane closed.
+- `max_source_bytes` limits file size for previews and preloads. Zero uses the inherited behavior. `disabled_mimes` accepts exact MIME types and patterns such as `image/*`. `image_workers` limits simultaneous built-in image decode and resize work. `preload_radius` limits speculative built-in media preloads to nearby entries when a page is loaded. Set it to zero for on-demand previews or 255 for page-wide preloading. The inherited `[tasks].image_alloc` and `image_bound` settings still govern per-image decoding.
 - The animated splash supports Kitty graphics, Sixel, and iTerm2 graphics where available, with a text fallback. Set `splash = false` to go straight to your files.
+
+To launch with different settings, create a partial file under `profiles/` in your Molune config directory. For example, put `[mgr]` and `splash = false` in `profiles/tty.toml` and run `MOLUNE_STARTUP_PROFILE=tty molune`. Named profiles layer over `molune.toml` and share its keymap, theme, VFS settings, and Places state.
+
+From a shell with the current instance’s `YAZI_PID` set, run `mo status` to get JSON with schema version, current directory, selection, and active and failed task counts. The status command is read-only and uses the existing local DDS connection.
 
 Use [Yazi’s configuration documentation](https://yazi-rs.github.io/docs/configuration/overview) for inherited settings and plugin APIs. Use `mo --help` for commands specific to Molune’s companion executable.
 
@@ -306,13 +328,13 @@ It builds the release binaries and installs a user-local adapter based on [yazi.
 | Devices | Removable-volume listing where supported by the platform, with UDisks2 actions on Linux. |
 | Network | Saved SFTP connections and explicit copies with host-key verification. |
 | Packaging | Source installation, Arch recipe, Nix flake, and release packaging assets. |
-| Performance | System allocator by default, a small splash asset, bounded cached listings and task logs, and progress updates driven by task activity. |
+| Performance | System allocator by default, bounded media preloading and cached listings, and progress updates driven by task activity. |
 
 ## About the project and contact
 
 I started Molune to bridge terminal-first and desktop-first file management. Yazi provides the foundation, and Molune keeps the folder layout and mouse workflows I’m used to in desktop file managers. I developed the changes with ChatGPT’s help. The project is built for users who want that specific combination.
 
-Email [wizard@cuck.stream](mailto:wizard@cuck.stream) about reproducible bugs, performance measurements, security reports, accessibility, documentation, packaging, feature ideas, or contributing. For bug reports, include your OS, terminal, Molune version, and steps to reproduce. For security reports, please email me privately.
+Email [wizard@cuck.stream](mailto:wizard@cuck.stream) about reproducible bugs, performance measurements, security reports, accessibility, documentation, packaging, feature ideas, or contributing. For bug reports, include your OS, terminal, Molune version, and steps to reproduce. See [Security](SECURITY.md) for private reporting and the maintainer’s OpenPGP key. See [Philosophy](PHILOSOPHY.md) for design principles and [Later](LATER.md) for deferred work.
 
 ## License
 

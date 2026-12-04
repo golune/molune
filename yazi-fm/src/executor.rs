@@ -96,6 +96,30 @@ impl<'a> Executor<'a> {
 		on!(update_peeked);
 		on!(update_spotted);
 
+		if action.name == "molune_status" {
+			anyhow::ensure!(!cx.core.locked, "Molune is locked");
+			let selection = cx.tab().selected.files().map(|file| file.url.to_string()).collect::<Data>();
+			let ongoing = cx.core.tasks.scheduler.ongoing.lock();
+			let summary = yazi_scheduler::TaskSummary::from(&*ongoing);
+			let tasks = Data::Dict(
+				[
+					("active".into(), i64::from(summary.active_tasks()).into()),
+					("failed".into(), i64::from(summary.failed_tasks()).into()),
+				]
+				.into(),
+			);
+			return Ok(Data::Dict(
+				[
+					("version".into(), 1i64.into()),
+					("cwd".into(), cx.cwd().to_string().into()),
+					("selection_count".into(), (cx.tab().selected.len() as i64).into()),
+					("selection".into(), selection),
+					("tasks".into(), tasks),
+				]
+				.into(),
+			));
+		}
+
 		// Navigation
 		on!(arrow);
 		on!(leave);

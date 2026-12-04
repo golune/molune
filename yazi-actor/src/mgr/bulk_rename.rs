@@ -46,7 +46,7 @@ impl Actor for BulkRename {
 		let cwd = cx.cwd().clone();
 		let batcher = cx.core.mgr.batcher.clone();
 		tokio::spawn(async move {
-			let tmp = YAZI.preview.tmpfile("bulk-rename");
+			let tmp = YAZI.preview.tmpfile("bulk-rename")?;
 
 			let mut rw = RwFile::create_new(&tmp).await?;
 			rw.write_all(old.join(Strand::Utf8("\n")).encoded_bytes()).await?;

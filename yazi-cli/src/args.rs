@@ -26,6 +26,8 @@ pub(super) enum Command {
 	EmitTo(CommandEmitTo),
 	/// Execute an action on the current instance and print its result.
 	Exec(CommandExec),
+	/// Print selection and task status for the current Molune instance as JSON.
+	Status,
 	/// Manage packages.
 	#[command(subcommand)]
 	Pkg(CommandPkg),
@@ -136,7 +138,7 @@ impl CommandPub {
 		if let Some(s) = std::env::var("YAZI_PID").ok().filter(|s| !s.is_empty()) {
 			Ok(s.parse()?)
 		} else {
-			bail!("No `YAZI_ID` environment variable found.")
+			bail!("No `YAZI_PID` environment variable found.")
 		}
 	}
 }

@@ -19,6 +19,9 @@ mouse_events   = [ "click", "scroll", "touch", "drag" ]
 focus_follows_mouse = true
 lock_hash = ""
 
+edit_places = true
+place_labels = {}
+recent_places = 0
 pinned_folders = [ "~", "~/Desktop", "~/Documents", "~/Downloads", "~/Music", "~/Pictures", "~/Videos" ]
 splash = true
 show_devices = true
@@ -30,6 +33,10 @@ confirm_delete_in = {}
 folder_rules = {}
 
 [preview]
+max_source_bytes = 0
+disabled_mimes = []
+image_workers = 2
+preload_radius = 1
 wrap            = "no"
 tab_size        = 2
 max_width       = 600

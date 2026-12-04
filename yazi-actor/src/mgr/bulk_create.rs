@@ -32,7 +32,7 @@ impl Actor for BulkCreate {
 
 		let cwd = cx.cwd().clone();
 		tokio::spawn(async move {
-			let tmp = YAZI.preview.tmpfile("bulk-create");
+			let tmp = YAZI.preview.tmpfile("bulk-create")?;
 			let file = RwFile::create_new(&tmp).await?.into_file().await?;
 
 			defer! {

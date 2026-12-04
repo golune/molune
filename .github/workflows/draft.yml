@@ -1,4 +1,4 @@
-name: Draft
+name: Molune release artifacts
 
 on:
   push:
@@ -195,6 +195,7 @@ jobs:
           path: molune-${{ matrix.target }}.msi
 
   snap:
+    if: vars.PUBLISH_SNAP == 'true'
     runs-on: ubuntu-latest
     needs: [build-snap]
     steps:

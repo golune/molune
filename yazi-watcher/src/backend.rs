@@ -19,12 +19,11 @@ impl Backend {
 		});
 
 		let (local_tx, local_rx) = mpsc::unbounded_channel();
-		let (virtual_tx, virtual_rx) = mpsc::unbounded_channel();
-		let reporter = Reporter { local_tx, virtual_tx };
+		let reporter = Reporter::new(local_tx);
 
 		Self {
 			local: local::Local::serve(local_rx, reporter.clone()),
-			r#virtual: r#virtual::Virtual::serve(virtual_rx),
+			r#virtual: r#virtual::Virtual,
 			reporter,
 		}
 	}

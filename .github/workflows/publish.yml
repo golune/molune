@@ -1,4 +1,4 @@
-name: Publish
+name: Publish Molune
 
 on:
   release:
@@ -27,7 +27,7 @@ jobs:
           git push --force origin tag shipped
 
   snapcraft:
-    if: ${{ !github.event.release.prerelease }}
+    if: ${{ vars.PUBLISH_SNAP == 'true' && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     steps:
       - name: Promote snap to stable

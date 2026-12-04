@@ -50,8 +50,10 @@ ratatui-core     = { workspace = true }
 ratatui-widgets  = { workspace = true }
 reqwest          = { workspace = true }
 scopeguard       = { workspace = true }
+serde            = { workspace = true }
 serde_json       = { workspace = true }
 sha2             = "0.11.2"
+tempfile         = "3.27"
 tokio            = { workspace = true }
 tokio-stream     = { workspace = true }
 twox-hash        = { workspace = true }

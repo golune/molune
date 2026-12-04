@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use ratatui_core::layout::Rect;
 use yazi_binding::position::{Origin, Position};
 use yazi_config::{LAYOUT, YAZI};
-use yazi_fs::{SortBy, file::File};
+use yazi_fs::file::File;
 use yazi_shared::{id::{Id, Ids}, scope::{Scope, ScopeLike}, url::{UrlBuf, UrlLike}};
 use yazi_term::TERM;
 
@@ -18,7 +18,7 @@ pub struct Tab {
 	pub current: Folder,
 	pub parent:  Option<Folder>,
 
-	folder_rule_base: (Option<bool>, Option<SortBy>, Option<bool>),
+	folder_rule_base: Option<Preference>,
 
 	pub backstack: Backstack,
 	pub history:   History,
@@ -60,33 +60,53 @@ impl Default for Tab {
 
 impl Tab {
 	pub fn base_preference(&self) -> Preference {
+		let Some(base) = &self.folder_rule_base else { return self.pref.clone() };
 		let mut pref = self.pref.clone();
-		pref.show_hidden = self.folder_rule_base.0.unwrap_or(pref.show_hidden);
-		pref.sort_by = self.folder_rule_base.1.unwrap_or(pref.sort_by);
-		pref.sort_reverse = self.folder_rule_base.2.unwrap_or(pref.sort_reverse);
+		let rule = YAZI.mgr.folder_rule(&self.current.url).expect("active folder rule");
+		if rule.show_hidden.is_some() {
+			pref.show_hidden = base.show_hidden;
+		}
+		if rule.sort_by.is_some() {
+			pref.sort_by = base.sort_by;
+		}
+		if rule.sort_reverse.is_some() {
+			pref.sort_reverse = base.sort_reverse;
+		}
+		if rule.sort_dir_first.is_some() {
+			pref.sort_dir_first = base.sort_dir_first;
+		}
+		if rule.sort_sensitive.is_some() {
+			pref.sort_sensitive = base.sort_sensitive;
+		}
+		if rule.sort_translit.is_some() {
+			pref.sort_translit = base.sort_translit;
+		}
 		pref
 	}
 
 	pub fn apply_folder_rule(&mut self) {
-		if self.folder_rule_base != (None, None, None) {
-			self.pref = self.base_preference();
-			self.folder_rule_base = Default::default();
-		}
-
 		let rule = YAZI.mgr.folder_rule(&self.current.url);
-		self.pref.linemode = self.current.linemode.clone()
+		self.pref.linemode = self
+			.current
+			.linemode
+			.clone()
 			.or_else(|| rule.and_then(|r| r.linemode.as_ref()).map(|mode| mode.clone().into()))
 			.unwrap_or_else(|| YAZI.mgr.linemode.load_full());
 
 		let Some(rule) = rule else { return };
-		if let Some(state) = rule.show_hidden {
-			self.folder_rule_base.0 = Some(std::mem::replace(&mut self.pref.show_hidden, state));
-		}
-		if let Some(sort) = rule.sort_by {
-			self.folder_rule_base.1 = Some(std::mem::replace(&mut self.pref.sort_by, sort));
-		}
-		if let Some(reverse) = rule.sort_reverse {
-			self.folder_rule_base.2 = Some(std::mem::replace(&mut self.pref.sort_reverse, reverse));
+		self.folder_rule_base = Some(self.pref.clone());
+		self.pref.show_hidden = rule.show_hidden.unwrap_or(self.pref.show_hidden);
+		self.pref.sort_by = rule.sort_by.unwrap_or(self.pref.sort_by);
+		self.pref.sort_reverse = rule.sort_reverse.unwrap_or(self.pref.sort_reverse);
+		self.pref.sort_dir_first = rule.sort_dir_first.unwrap_or(self.pref.sort_dir_first);
+		self.pref.sort_sensitive = rule.sort_sensitive.unwrap_or(self.pref.sort_sensitive);
+		self.pref.sort_translit = rule.sort_translit.unwrap_or(self.pref.sort_translit);
+	}
+
+	pub fn leave_folder_rule(&mut self) {
+		if self.folder_rule_base.is_some() {
+			self.pref = self.base_preference();
+			self.folder_rule_base = None;
 		}
 	}
 
@@ -129,7 +149,10 @@ impl Tab {
 			rect.x += (index % columns) as u16 * rect.width;
 			rect.y += (index / columns) as u16 * 3 + 1;
 		} else {
-			let y = self.current.cursor.saturating_sub(layout.list_offset(self.current.offset, self.current.cursor));
+			let y = self
+				.current
+				.cursor
+				.saturating_sub(layout.list_offset(self.current.offset, self.current.cursor));
 			rect.y = rect.y.saturating_sub(1) + y as u16;
 		}
 		rect.height = 1;

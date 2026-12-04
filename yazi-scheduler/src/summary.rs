@@ -17,6 +17,14 @@ pub struct TaskSummary {
 
 impl_data_any!(TaskSummary);
 
+impl TaskSummary {
+	pub fn active_tasks(self) -> u32 {
+		self.total_tasks.saturating_sub(self.succeeded_tasks + self.failed_tasks)
+	}
+
+	pub fn failed_tasks(self) -> u32 { self.failed_tasks }
+}
+
 impl From<&Ongoing> for TaskSummary {
 	fn from(value: &Ongoing) -> Self {
 		let mut summary = Self::default();

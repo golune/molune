@@ -50,11 +50,13 @@ function Dnd:build()
 	end
 end
 
-function Dnd:redraw()
-	if not Dnd._dropping then
-		return {}
+function Dnd.append(area, elements)
+	if Dnd._dropping then
+		ya.iter(Dnd:new(area):redraw()):into(elements)
 	end
+end
 
+function Dnd:redraw()
 	local elements = {}
 	for _, item in ipairs(self._items) do
 		local active = item.op == Dnd._op

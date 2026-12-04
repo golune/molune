@@ -18,11 +18,17 @@ impl Actor for Theme {
 
 	const NAME: &str = "theme";
 
-	fn act(cx: &mut Ctx, _: Self::Form) -> Result<Data> {
-		match build_flavor(EMULATOR.light().unwrap_or_default()) {
-			Ok(theme) => THEME.overlay(theme),
-			Err(e) => succ!(NotifyProxy::push_error("Theme load failed", format!("{e:#}"))),
-		};
+	fn act(cx: &mut Ctx, _: Self::Form) -> Result<Data> { Self::apply(cx, true) }
+}
+
+impl Theme {
+	pub(super) fn apply(cx: &mut Ctx, rebuild: bool) -> Result<Data> {
+		if rebuild {
+			match build_flavor(EMULATOR.light().unwrap_or_default()) {
+				Ok(theme) => THEME.overlay(theme),
+				Err(e) => succ!(NotifyProxy::push_error("Theme load failed", format!("{e:#}"))),
+			}
+		}
 
 		yazi_plugin::theme::reset()?;
 		log_if_err!(Pubsub::pub_after_theme());

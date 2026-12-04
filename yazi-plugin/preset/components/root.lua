@@ -52,8 +52,16 @@ end
 
 -- Mouse events
 function Root:click(event, up)
+	local dragging = Root._dragging
+	if up and event.is_left and dragging and dragging._id == "current" then
+		Root._dragging = nil
+		return Current:new(ui.area("current"), cx.active):finish_marquee(event)
+	end
 	local c = ya.child_at(ui.Rect { x = event.x, y = event.y }, self:reflow())
 	Root._dragging = not up and c or nil
+	if not up and Current.cancel_marquee() then
+		ui.render()
+	end
 
 	if tostring(cx.layer) == "mgr" then
 		return c and c.click and c:click(event, up)
@@ -61,6 +69,9 @@ function Root:click(event, up)
 end
 
 function Root:scroll(event, step)
+	if Current.cancel_marquee() then
+		ui.render()
+	end
 	if tostring(cx.layer) ~= "mgr" then
 		return
 	end
@@ -69,6 +80,9 @@ function Root:scroll(event, step)
 end
 
 function Root:touch(event, step)
+	if Current.cancel_marquee() then
+		ui.render()
+	end
 	if tostring(cx.layer) ~= "mgr" then
 		return
 	end
@@ -84,6 +98,9 @@ function Root:drag(event)
 	end
 
 	local c = Root._dragging
+	if c and c._id == "current" and event.type == "legacy" then
+		return Current:new(ui.area("current"), cx.active):drag(event)
+	end
 	return c and c.drag and c:drag(event)
 end
 

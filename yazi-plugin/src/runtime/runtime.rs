@@ -1,7 +1,7 @@
 use mlua::{FromLua, Function, IntoLua, Lua, LuaSerdeExt, Value};
 use yazi_binding::{Composer, ComposerGet, elements::Wrap, runtime};
 use yazi_boot::BOOT;
-use yazi_config::{YAZI, mgr::{Mgr, MgrRatio}};
+use yazi_config::{YAZI, mgr::{Mgr, MgrRatio, MouseEvents}};
 use yazi_fs::Xdg;
 use yazi_shared::{path::PathBufDyn, scope::ScopeLike, url::UrlBuf};
 use yazi_shim::mlua::SER_OPT;
@@ -68,6 +68,17 @@ fn mgr() -> Composer<ComposerGet> {
 			b"show_devices" => m.show_devices.into_lua(lua)?,
 			b"show_network" => m.show_network.into_lua(lua)?,
 			b"search_backend" => lua.to_value_with(&m.search_backend, SER_OPT)?,
+			b"recent_places" => m.recent_places.min(50).into_lua(lua)?,
+			b"place_labels" => {
+				lua
+					.create_table_from(m.place_labels.iter().filter_map(|(path, label)| {
+						Some((Mgr::folder_url(path)?.to_string(), label.as_str()))
+					}))?
+					.into_lua(lua)?
+			}
+			b"edit_places" => m.edit_places.into_lua(lua)?,
+			b"place_edits" => super::place_edits(lua)?.into_lua(lua)?,
+			b"edit_place" => super::edit_place(lua)?.into_lua(lua)?,
 			b"pinned_folders" => lua
 				.create_sequence_from(
 					m.pinned_folders.iter().filter_map(|p| Mgr::folder_url(p).map(|u| u.to_string())),
@@ -85,6 +96,9 @@ fn mgr() -> Composer<ComposerGet> {
 			b"show_hidden" => m.show_hidden.into_lua(lua)?,
 			b"show_symlink" => m.show_symlink.into_lua(lua)?,
 			b"scrolloff" => m.scrolloff.into_lua(lua)?,
+			b"mouse_drag" => {
+				m.mouse_events.get().contains(MouseEvents::CLICK | MouseEvents::DRAG).into_lua(lua)?
+			}
 			b"mouse_events" => lua.to_value_with(&m.mouse_events, SER_OPT)?,
 			_ => return Ok(Value::Nil),
 		}

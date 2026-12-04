@@ -1,28 +1,26 @@
-use std::path::{Path, PathBuf};
+use std::{path::{Path, PathBuf}, sync::LazyLock};
 
 use anyhow::Result;
-use image::{DynamicImage, ImageDecoder, ImageError, ImageReader, Limits, codecs::{jpeg::JpegEncoder, png::PngEncoder}, imageops::FilterType, metadata::Orientation};
+use image::{DynamicImage, ImageDecoder, ImageReader, Limits, codecs::{jpeg::JpegEncoder, png::PngEncoder}, imageops::FilterType, metadata::Orientation};
 use ratatui_core::layout::Rect;
+use tokio::sync::Semaphore;
 use yazi_config::YAZI;
 use yazi_emulator::Dimension;
 use yazi_fs::engine::{Engine, local::Local};
 
 use crate::Icc;
 
+static DECODERS: LazyLock<Semaphore> =
+	LazyLock::new(|| Semaphore::new(YAZI.preview.image_workers.get().into()));
+
 pub struct Image;
 
 impl Image {
 	pub async fn precache(src: PathBuf, cache: &Path) -> Result<()> {
-		let (mut img, orientation) = Self::decode_from(src).await?;
-		let (w, h) = Self::flip_size(orientation, (YAZI.preview.max_width, YAZI.preview.max_height));
-
+		let permit = DECODERS.acquire().await?;
 		let buf = tokio::task::spawn_blocking(move || {
-			if img.width() > w || img.height() > h {
-				img = img.resize(w, h, Self::filter());
-			}
-			if orientation != Orientation::NoTransforms {
-				img.apply_orientation(orientation);
-			}
+			let _permit = permit;
+			let img = Self::decode_from(src, (YAZI.preview.max_width, YAZI.preview.max_height))?;
 
 			let mut buf = Vec::new();
 			if img.has_alpha() {
@@ -33,7 +31,7 @@ impl Image {
 				img.write_with_encoder(encoder)?;
 			}
 
-			Ok::<_, ImageError>(buf)
+			Ok::<_, anyhow::Error>(buf)
 		})
 		.await??;
 
@@ -41,26 +39,15 @@ impl Image {
 	}
 
 	pub(super) async fn downscale(path: PathBuf, rect: Rect) -> Result<DynamicImage> {
-		let (mut img, orientation) = Self::decode_from(path).await?;
-		let (w, h) = Self::flip_size(orientation, Self::max_pixel(rect));
-
-		// Fast path.
-		if img.width() <= w && img.height() <= h && orientation == Orientation::NoTransforms {
-			return Ok(img);
-		}
-
-		let img = tokio::task::spawn_blocking(move || {
-			if img.width() > w || img.height() > h {
-				img = img.resize(w, h, Self::filter())
-			}
-			if orientation != Orientation::NoTransforms {
-				img.apply_orientation(orientation);
-			}
-			img
-		})
-		.await?;
-
-		Ok(img)
+		let permit = DECODERS.acquire().await?;
+		let bounds = Self::max_pixel(rect);
+		Ok(
+			tokio::task::spawn_blocking(move || {
+				let _permit = permit;
+				Self::decode_from(path, bounds)
+			})
+			.await??,
+		)
 	}
 
 	fn max_pixel(rect: Rect) -> (u16, u16) {
@@ -93,7 +80,7 @@ impl Image {
 		}
 	}
 
-	async fn decode_from(path: PathBuf) -> Result<(DynamicImage, Orientation)> {
+	fn decode_from(path: PathBuf, bounds: (u16, u16)) -> Result<DynamicImage> {
 		let mut limits = Limits::no_limits();
 		if YAZI.tasks.image_alloc > 0 {
 			limits.max_alloc = Some(YAZI.tasks.image_alloc as u64);
@@ -105,16 +92,20 @@ impl Image {
 			limits.max_image_height = Some(YAZI.tasks.image_bound[1] as u32);
 		}
 
-		tokio::task::spawn_blocking(move || {
-			let mut reader = ImageReader::open(path)?;
-			reader.limits(limits);
+		let mut reader = ImageReader::open(path)?;
+		reader.limits(limits);
+		let mut decoder = reader.with_guessed_format()?.into_decoder()?;
+		let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+		let mut image = Icc::transform(decoder)?;
+		let (w, h) = Self::flip_size(orientation, bounds);
 
-			let mut decoder = reader.with_guessed_format()?.into_decoder()?;
-			let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
-			Ok((Icc::transform(decoder)?, orientation))
-		})
-		.await
-		.map_err(|e| ImageError::IoError(e.into()))?
+		if image.width() > w || image.height() > h {
+			image = image.resize(w, h, Self::filter());
+		}
+		if orientation != Orientation::NoTransforms {
+			image.apply_orientation(orientation);
+		}
+		Ok(image)
 	}
 
 	fn flip_size(orientation: Orientation, (w, h): (u16, u16)) -> (u32, u32) {

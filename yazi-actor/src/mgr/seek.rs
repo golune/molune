@@ -24,6 +24,10 @@ impl Actor for Seek {
 			succ!(cx.preview_mut().reset());
 		};
 
+		if !YAZI.preview.allows(hovered, mime) {
+			succ!();
+		}
+
 		let Some(previewer) = YAZI.plugin.previewers.matches(hovered, mime) else {
 			succ!(cx.preview_mut().reset());
 		};

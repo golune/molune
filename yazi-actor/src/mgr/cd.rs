@@ -41,6 +41,7 @@ impl Actor for Cd {
 		}
 
 		// Current
+		tab.leave_folder_rule();
 		let rep = tab.history.remove_or(&form.target);
 		let rep = mem::replace(&mut tab.current, rep);
 		tab.history.insert(rep);

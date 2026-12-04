@@ -1,13 +1,14 @@
 use std::{io::Write, time::Duration};
 
 use anyhow::Result;
-use ratatui_core::{layout::Rect, style::{Color, Stylize}, text::{Line, Span}};
+use ratatui_core::{buffer::CellDiffOption, layout::Rect, style::{Color, Stylize}, text::{Line, Span}};
 use tokio::time::{self, MissedTickBehavior};
 use yazi_adapter::ADAPTOR;
 use yazi_emulator::EMULATOR;
 use yazi_shared::event::{Event, EventRx};
 use yazi_term::event::Event as TermEvent;
 
+use super::SyncGuard;
 use crate::{Dispatcher, app::App};
 
 impl App {
@@ -29,6 +30,7 @@ impl App {
 
 			let term = self.core.term.as_mut().expect("terminal started");
 			let mut image = Rect::default();
+			let sync = SyncGuard::enter();
 			term.draw_transient(|screen| {
 				let area = screen.area();
 				if area.is_empty() {
@@ -39,9 +41,19 @@ impl App {
 				if area.width >= 24 && area.height >= 13 {
 					image = Rect::new(area.x + (area.width - 12) / 2, center - 5, 12, 6);
 				}
-				let title = if ADAPTOR.shown_area().is_some() { "M O L U N E" } else { "◐  M O L U N E" };
-				let title_area = Rect::new(area.x, center + (area.height > 4) as u16, area.width, 1);
-				screen.render_widget(Line::from(title).centered().bold().fg(Color::Reset), title_area);
+				let title = if area.width >= 11 { "M O L U N E" } else { "Molune" };
+				let width = title.len() as u16;
+				if width <= area.width {
+					let x = area.x + (area.width - width) / 2;
+					let y = center + (area.height > 4) as u16;
+					screen
+						.render_widget(Line::from(title).bold().fg(Color::Reset), Rect::new(x, y, width, 1));
+
+					// The image protocol can change terminal cells outside Ratatui's diff.
+					for x in x..x + width {
+						screen.buffer_mut()[(x, y)].set_diff_option(CellDiffOption::AlwaysUpdate);
+					}
+				}
 
 				if area.height >= 7 {
 					let width = area.width.min(44);
@@ -61,6 +73,7 @@ impl App {
 					screen.render_widget(Line::from_iter(trail), swoosh);
 				}
 			})?;
+			sync.finish(None);
 
 			if image != logo_area && ADAPTOR.shown_area().is_some() {
 				ADAPTOR.image_hide()?;
@@ -68,7 +81,9 @@ impl App {
 			}
 			if !image.is_empty() && image != logo_area && EMULATOR.probe.pending().is_none() {
 				logo_area = image;
-				if let Ok(mut logo) = tempfile::NamedTempFile::with_suffix(".png") {
+				if ADAPTOR.supports_splash()
+					&& let Ok(mut logo) = tempfile::NamedTempFile::with_suffix(".png")
+				{
 					if logo.write_all(include_bytes!("../../../assets/molune-splash.png")).is_ok() {
 						_ = ADAPTOR.splash_show(logo.path(), image).await;
 					}

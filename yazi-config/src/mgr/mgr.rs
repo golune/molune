@@ -12,15 +12,18 @@ use super::{MgrRatio, MouseEvents};
 
 #[derive(Debug, Deserialize, DeserializeOver, DeserializeOver2)]
 pub struct Mgr {
-	pub ratio:          SyncCell<MgrRatio>,
-	pub pinned_folders: Vec<String>,
-	pub splash:         bool,
-	pub show_devices:   bool,
-	pub show_network:   bool,
+	pub ratio:               SyncCell<MgrRatio>,
+	pub edit_places:         bool,
+	pub pinned_folders:      Vec<String>,
+	pub place_labels:        BTreeMap<String, String>,
+	pub recent_places:       u8,
+	pub splash:              bool,
+	pub show_devices:        bool,
+	pub show_network:        bool,
 	pub focus_follows_mouse: bool,
-	pub lock_hash: String,
-	pub history_files:  usize,
-	pub search_backend: SearchBackend,
+	pub lock_hash:           String,
+	pub history_files:       usize,
+	pub search_backend:      SearchBackend,
 
 	pub confirm_delete:    bool,
 	pub confirm_delete_in: BTreeMap<String, bool>,
@@ -52,17 +55,21 @@ pub enum SearchBackend {
 
 #[derive(Debug, Deserialize)]
 pub struct FolderRule {
-	pub linemode:     Option<String>,
-	pub show_hidden:  Option<bool>,
-	pub sort_by:      Option<SortBy>,
-	pub sort_reverse: Option<bool>,
+	pub linemode:       Option<String>,
+	pub show_hidden:    Option<bool>,
+	pub sort_by:        Option<SortBy>,
+	pub sort_reverse:   Option<bool>,
+	pub sort_dir_first: Option<bool>,
+	pub sort_sensitive: Option<bool>,
+	pub sort_translit:  Option<bool>,
 }
 
 impl Mgr {
 	pub fn folder_rule(&self, url: &UrlBuf) -> Option<&FolderRule> {
-		self.folder_rules.iter().find_map(|(path, rule)| {
-			Self::folder_url(path).filter(|target| target == url).map(|_| rule)
-		})
+		self
+			.folder_rules
+			.iter()
+			.find_map(|(path, rule)| Self::folder_url(path).filter(|target| target == url).map(|_| rule))
 	}
 
 	pub fn folder_url(path: &str) -> Option<UrlBuf> {

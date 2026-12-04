@@ -6,7 +6,7 @@ body:
   - type: dropdown
     id: os
     attributes:
-      label: What system are you running Yazi on?
+      label: What system are you running Molune on?
       options:
         - Linux X11
         - Linux Wayland
@@ -21,15 +21,15 @@ body:
   - type: input
     id: terminal
     attributes:
-      label: What terminal are you running Yazi in?
+      label: What terminal are you running Molune in?
       placeholder: "ex: kitty v0.32.2"
     validations:
       required: true
   - type: textarea
     id: env
     attributes:
-      label: "`ya env` output"
-      description: Run `ya env` and paste the environment information here.
+      label: "`mo env` output"
+      description: Run `mo env` and remove private paths and hostnames before sharing the output.
       render: Shell
     validations:
       required: true
@@ -63,8 +63,8 @@ body:
       label: Checklist
       description: Before submitting the issue, please make sure you have completed the following
       options:
-        - label: I tried the [latest nightly build](https://yazi-rs.github.io/docs/installation#binaries), and the issue is still reproducible
+        - label: I tried the latest Molune release or the current molune branch, and the issue is still reproducible
           required: true
-        - label: I updated the environment information (`ya env`) field to the nightly that I tried
+        - label: I updated the environment information (`mo env`) field for the build I tested
           required: true
-        - label: I can reproduce it after disabling all custom configs/plugins (`mv ~/.config/yazi ~/.config/yazi-backup`)
+        - label: I tried an isolated configuration using an empty directory as MOLUNE_CONFIG_HOME on Unix

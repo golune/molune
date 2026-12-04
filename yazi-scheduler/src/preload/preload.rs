@@ -1,4 +1,4 @@
-use std::num::NonZeroUsize;
+use std::{num::NonZeroUsize, sync::LazyLock};
 
 use anyhow::Result;
 use lru::LruCache;
@@ -15,8 +15,8 @@ pub struct Preload {
 	ops: TaskOps,
 	tx:  async_priority_channel::Sender<PreloadIn, u8>,
 
-	pub loaded:         Mutex<LruCache<u64, Loaded>>,
-	pub(crate) loading: Mutex<LruCache<u64, Id>>,
+	pub loaded:         LazyLock<Mutex<LruCache<u64, Loaded>>>,
+	pub(crate) loading: LazyLock<Mutex<LruCache<u64, Id>>>,
 }
 
 impl Preload {
@@ -28,8 +28,8 @@ impl Preload {
 			ops: ops.into(),
 			tx,
 
-			loaded: Mutex::new(LruCache::new(NonZeroUsize::new(4096).unwrap())),
-			loading: Mutex::new(LruCache::new(NonZeroUsize::new(256).unwrap())),
+			loaded: LazyLock::new(|| Mutex::new(LruCache::new(NonZeroUsize::new(4096).unwrap()))),
+			loading: LazyLock::new(|| Mutex::new(LruCache::new(NonZeroUsize::new(256).unwrap()))),
 		}
 	}
 

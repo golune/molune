@@ -150,6 +150,7 @@ keymap = [
 	# Goto
 	{ on = [ "g", "h" ],       run = "cd ~",             desc = "Go home" },
 	{ on = [ "g", "c" ],       run = "cd ~/.config",     desc = "Go to ~/.config" },
+	{ on = [ "g", "p" ], run = "plugin molune places", desc = "Open or edit Places" },
 	{ on = [ "g", "d" ],       run = "cd ~/Downloads",   desc = "Go to ~/Downloads" },
 	{ on = [ "g", "u" ], run = "plugin locations devices", desc = "Browse and mount external devices" },
 	{ on = [ "g", "n" ], run = "plugin locations network", desc = "Browse saved network locations" },

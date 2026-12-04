@@ -2,7 +2,7 @@ use std::{io, time::Duration};
 
 use hashbrown::{HashMap, HashSet};
 use notify::Result;
-use tokio::{pin, sync::mpsc::UnboundedReceiver};
+use tokio::{pin, sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel}};
 use tokio_stream::{StreamExt, wrappers::UnboundedReceiverStream};
 use yazi_binding::time::Time;
 use yazi_fs::op::FilesOp;
@@ -20,10 +20,10 @@ pub(crate) enum VirtualReport {
 }
 
 impl Virtual {
-	pub(crate) fn serve(rx: UnboundedReceiver<VirtualReport>) -> Self {
+	pub(crate) fn serve() -> UnboundedSender<VirtualReport> {
+		let (tx, rx) = unbounded_channel();
 		tokio::spawn(Self::changed(rx));
-
-		Self
+		tx
 	}
 
 	pub(crate) fn watch(&mut self, _watchee: &mut Watchee) -> Result<()> { Ok(()) }

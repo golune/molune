@@ -1,17 +1,24 @@
 use std::{mem, ops::Deref, sync::Arc, time::Duration};
 
 use anyhow::anyhow;
+use parking_lot::Mutex;
 use tokio::task::JoinHandle;
 use yazi_config::YAZI;
 use yazi_fs::{FsHash64, files::Files};
 use yazi_shared::{Throttle, id::Id, scope::Scope, url::{UrlBuf, UrlLike}};
 
-use crate::{Behavior, LOW, NORMAL, Task, TaskHandle, TaskIn, TaskProg, Worker, custom::{CustomIn, CustomOut, CustomPool}, fetch::FetchInFetch, file::{FileInCopy, FileInDelete, FileInDownload, FileInHardlink, FileInLink, FileInMove, FileInTrash, FileInUpload, FileOutCopy, FileOutDownload, FileOutHardlink, FileOutMove, FileOutUpload}, hook::{HookIn, HookInDelete, HookInDownload, HookInFetch, HookInPreload, HookInTrash, HookInUpload}, plugin::PluginInEntry, preload::PreloadInPreload, process::{ProcessIn, ProcessInBg, ProcessInBlock, ProcessInOrphan, ShellOpt}, size::SizeIn};
+use crate::{Behavior, LOW, NORMAL, Task, TaskHandle, TaskIn, TaskProg, Worker, custom::{CustomIn, CustomOut, CustomPool}, fetch::FetchInFetch, file::{FileInCopy, FileInDelete, FileInDownload, FileInHardlink, FileInLink, FileInMove, FileInTrash, FileInUpload, FileOutCopy, FileOutDownload, FileOutHardlink, FileOutMove, FileOutUpload}, hook::{HookIn, HookInDelete, HookInDownload, HookInFetch, HookInPreload, HookInTrash, HookInUpload}, plugin::PluginInEntry, preload::{PreloadIn, PreloadInPreload}, process::{ProcessIn, ProcessInBg, ProcessInBlock, ProcessInOrphan, ShellOpt}, size::SizeIn};
+
+struct PreloadWorkers {
+	rx:      Option<async_priority_channel::Receiver<PreloadIn, u8>>,
+	handles: Vec<JoinHandle<()>>,
+}
 
 pub struct Scheduler {
-	worker:       Worker,
-	pub behavior: Behavior,
-	handles:      Vec<JoinHandle<()>>,
+	worker:          Worker,
+	pub behavior:    Behavior,
+	handles:         Vec<JoinHandle<()>>,
+	preload_workers: Mutex<PreloadWorkers>,
 }
 
 impl Deref for Scheduler {
@@ -22,8 +29,14 @@ impl Deref for Scheduler {
 
 impl Scheduler {
 	pub fn serve() -> Self {
-		let (worker, handles) = Worker::make();
-		Self { worker, behavior: Behavior::new(), handles }
+		let (worker, handles, preload_rx) = Worker::make();
+		let preload_workers = PreloadWorkers { rx: Some(preload_rx), handles: Vec::new() };
+		Self {
+			worker,
+			behavior: Behavior::new(),
+			handles,
+			preload_workers: Mutex::new(preload_workers),
+		}
 	}
 
 	fn add<T, R>(&self, r#in: &mut T, map: impl FnOnce(&mut Task) -> R) -> R
@@ -56,6 +69,21 @@ impl Scheduler {
 	pub fn shutdown(&self) {
 		for handle in &self.handles {
 			handle.abort();
+		}
+
+		let mut preload = self.preload_workers.lock();
+		preload.rx = None;
+		for handle in preload.handles.drain(..) {
+			handle.abort();
+		}
+	}
+
+	fn start_preload(&self) {
+		let mut preload = self.preload_workers.lock();
+		if let Some(rx) = preload.rx.take() {
+			preload
+				.handles
+				.extend((0..YAZI.tasks.preload_workers.get()).map(|_| self.worker.preload(rx.clone())));
 		}
 	}
 
@@ -209,6 +237,7 @@ impl Scheduler {
 			self.cancel(prev, false);
 		}
 
+		self.start_preload();
 		self.preload.submit(r#in);
 	}
 
@@ -260,7 +289,10 @@ impl Scheduler {
 			CustomPool::File => self.file.submit(r#in, LOW),
 			CustomPool::Plugin => self.plugin.submit(r#in, LOW),
 			CustomPool::Fetch => self.fetch.submit(r#in),
-			CustomPool::Preload => self.preload.submit(r#in),
+			CustomPool::Preload => {
+				self.start_preload();
+				self.preload.submit(r#in);
+			}
 			CustomPool::Process => self.process.submit(r#in, LOW),
 			CustomPool::None => handle.start(),
 		}

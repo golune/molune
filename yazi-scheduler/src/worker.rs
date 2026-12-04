@@ -18,13 +18,14 @@ pub struct Worker {
 	custom:             Custom,
 	pub(super) hook:    Arc<Hook>,
 
-	pub(crate) ops: TaskOps,
-	pub ongoing:    Arc<Mutex<Ongoing>>,
+	pub(crate) ops:       TaskOps,
+	pub ongoing:          Arc<Mutex<Ongoing>>,
 	pub progress_changed: Arc<Notify>,
 }
 
 impl Worker {
-	pub(super) fn make() -> (Self, Vec<JoinHandle<()>>) {
+	pub(super) fn make()
+	-> (Self, Vec<JoinHandle<()>>, async_priority_channel::Receiver<PreloadIn, u8>) {
 		let (file_tx, file_rx) = async_priority_channel::unbounded();
 		let (plugin_tx, plugin_rx) = async_priority_channel::unbounded();
 		let (fetch_tx, fetch_rx) = async_priority_channel::unbounded();
@@ -46,7 +47,16 @@ impl Worker {
 
 		let ops = TaskOps(op_tx);
 		let me = Self {
-			file, plugin, fetch, preload, size, process, custom, hook, ops, ongoing,
+			file,
+			plugin,
+			fetch,
+			preload,
+			size,
+			process,
+			custom,
+			hook,
+			ops,
+			ongoing,
 			progress_changed: Arc::new(Notify::new()),
 		};
 
@@ -55,14 +65,13 @@ impl Worker {
 			.chain((0..YAZI.tasks.file_workers.get()).map(|_| me.file(file_rx.clone())))
 			.chain((0..YAZI.tasks.plugin_workers.get()).map(|_| me.plugin(plugin_rx.clone())))
 			.chain((0..YAZI.tasks.fetch_workers.get()).map(|_| me.fetch(fetch_rx.clone())))
-			.chain((0..YAZI.tasks.preload_workers.get()).map(|_| me.preload(preload_rx.clone())))
 			.chain((0..3).map(|_| me.size(size_rx.clone())))
 			.chain((0..YAZI.tasks.process_workers.get()).map(|_| me.process(process_rx.clone())))
 			.chain((0..3).map(|_| me.hook(hook_rx.clone())))
 			.chain([me.op(op_rx)])
 			.collect();
 
-		(me, handles)
+		(me, handles, preload_rx)
 	}
 
 	async fn work<T, F>(&self, handle: TaskHandle, r#in: T, f: F)
@@ -181,7 +190,10 @@ impl Worker {
 		}
 	}
 
-	fn preload(&self, rx: async_priority_channel::Receiver<PreloadIn, u8>) -> JoinHandle<()> {
+	pub(super) fn preload(
+		&self,
+		rx: async_priority_channel::Receiver<PreloadIn, u8>,
+	) -> JoinHandle<()> {
 		let me = self.clone();
 		tokio::spawn(async move {
 			while let Ok((r#in, _)) = rx.recv().await {

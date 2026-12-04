@@ -1,4 +1,4 @@
-use std::{borrow::Cow, ops::Deref};
+use std::{borrow::Cow, sync::Arc};
 
 use anyhow::{Context, Result, bail, ensure};
 use hashbrown::HashMap;
@@ -12,88 +12,68 @@ use super::Chunk;
 
 pub static LOADER: RoCell<Loader> = RoCell::new();
 
+#[derive(Default)]
 pub struct Loader {
-	cache: RwLock<HashMap<CompactString, Chunk>>,
+	cache: RwLock<HashMap<CompactString, Arc<Chunk>>>,
 }
 
-impl Deref for Loader {
-	type Target = RwLock<HashMap<CompactString, Chunk>>;
+impl Loader {
+	pub fn cached(&self, name: &str) -> Option<Arc<Chunk>> {
+		let name = name.strip_suffix(".main").unwrap_or(name);
+		if let Some(chunk) = self.cache.read().get(name) {
+			return Some(Arc::clone(chunk));
+		}
 
-	fn deref(&self) -> &Self::Target { &self.cache }
-}
+		let chunk = Arc::new(Self::preset(name)?);
+		Some(Arc::clone(self.cache.write().entry(name.into()).or_insert(chunk)))
+	}
 
-impl Default for Loader {
-	fn default() -> Self {
-		let cache = HashMap::from_iter([
-			// Plugins
-			("archive".into(), preset!("plugins/archive").into()),
-			("clipboard".into(), preset!("plugins/clipboard").into()),
-			("code".into(), preset!("plugins/code").into()),
-			("dds".into(), preset!("plugins/dds").into()),
-			("directory".into(), preset!("plugins/directory").into()),
-			("dnd".into(), preset!("plugins/dnd").into()),
-			("empty".into(), preset!("plugins/empty").into()),
-			("error".into(), preset!("plugins/error").into()),
-			("extract".into(), preset!("plugins/extract").into()),
-			("fd".into(), preset!("plugins/fd").into()),
-			("file".into(), preset!("plugins/file").into()),
-			("folder".into(), preset!("plugins/folder").into()),
-			("font".into(), preset!("plugins/font").into()),
-			("fzf".into(), preset!("plugins/fzf").into()),
-			("go".into(), preset!("plugins/go").into()),
-			("image".into(), preset!("plugins/image").into()),
-			("init".into(), preset!("plugins/init").into()),
-			("json".into(), preset!("plugins/json").into()),
-			("locations".into(), preset!("plugins/locations").into()),
-			("magick".into(), preset!("plugins/magick").into()),
-			("mime".into(), preset!("plugins/mime").into()),
-			("mime.dir".into(), preset!("plugins/mime-dir").into()),
-			("mime.local".into(), preset!("plugins/mime-local").into()),
-			("mime.remote".into(), preset!("plugins/mime-remote").into()),
-			("mime.trash".into(), preset!("plugins/mime-trash").into()),
-			("molune".into(), preset!("plugins/molune").into()),
-			("multi".into(), preset!("plugins/multi").into()),
-			("noop".into(), preset!("plugins/noop").into()),
-			("pdf".into(), preset!("plugins/pdf").into()),
-			("place".into(), preset!("plugins/place").into()),
-			("rg".into(), preset!("plugins/rg").into()),
-			("search".into(), preset!("plugins/search").into()),
-			("session".into(), preset!("plugins/session").into()),
-			("svg".into(), preset!("plugins/svg").into()),
-			("trash".into(), preset!("plugins/trash").into()),
-			("vfs".into(), preset!("plugins/vfs").into()),
-			("video".into(), preset!("plugins/video").into()),
-			("zoxide".into(), preset!("plugins/zoxide").into()),
-			// Components
-			("app".into(), [][..].into()),
-			("backdrop".into(), [][..].into()),
-			("current".into(), [][..].into()),
-			("entity".into(), [][..].into()),
-			("header".into(), [][..].into()),
-			("linemode".into(), [][..].into()),
-			("marker".into(), [][..].into()),
-			("markers".into(), [][..].into()),
-			("modal".into(), [][..].into()),
-			("parent".into(), [][..].into()),
-			("preview".into(), [][..].into()),
-			("progress".into(), [][..].into()),
-			("rail".into(), [][..].into()),
-			("rails".into(), [][..].into()),
-			("root".into(), [][..].into()),
-			("status".into(), [][..].into()),
-			("tab".into(), [][..].into()),
-			("tabs".into(), [][..].into()),
-			("tasks".into(), [][..].into()),
-			("tip".into(), [][..].into()),
-			// Reserved
-			("history".into(), [][..].into()),
-			("inline".into(), [][..].into()),
-			("none".into(), [][..].into()),
-			("null".into(), [][..].into()),
-			("sftp".into(), [][..].into()),
-			("undo".into(), [][..].into()),
-		]);
-		Self { cache: RwLock::new(cache) }
+	fn preset(name: &str) -> Option<Chunk> {
+		Some(match name {
+			"archive" => preset!("plugins/archive").into(),
+			"clipboard" => preset!("plugins/clipboard").into(),
+			"code" => preset!("plugins/code").into(),
+			"dds" => preset!("plugins/dds").into(),
+			"directory" => preset!("plugins/directory").into(),
+			"dnd" => preset!("plugins/dnd").into(),
+			"empty" => preset!("plugins/empty").into(),
+			"error" => preset!("plugins/error").into(),
+			"extract" => preset!("plugins/extract").into(),
+			"fd" => preset!("plugins/fd").into(),
+			"file" => preset!("plugins/file").into(),
+			"folder" => preset!("plugins/folder").into(),
+			"font" => preset!("plugins/font").into(),
+			"fzf" => preset!("plugins/fzf").into(),
+			"go" => preset!("plugins/go").into(),
+			"image" => preset!("plugins/image").into(),
+			"init" => preset!("plugins/init").into(),
+			"json" => preset!("plugins/json").into(),
+			"locations" => preset!("plugins/locations").into(),
+			"magick" => preset!("plugins/magick").into(),
+			"mime" => preset!("plugins/mime").into(),
+			"mime.dir" => preset!("plugins/mime-dir").into(),
+			"mime.local" => preset!("plugins/mime-local").into(),
+			"mime.remote" => preset!("plugins/mime-remote").into(),
+			"mime.trash" => preset!("plugins/mime-trash").into(),
+			"molune" => preset!("plugins/molune").into(),
+			"multi" => preset!("plugins/multi").into(),
+			"noop" => preset!("plugins/noop").into(),
+			"pdf" => preset!("plugins/pdf").into(),
+			"place" => preset!("plugins/place").into(),
+			"rg" => preset!("plugins/rg").into(),
+			"search" => preset!("plugins/search").into(),
+			"session" => preset!("plugins/session").into(),
+			"svg" => preset!("plugins/svg").into(),
+			"trash" => preset!("plugins/trash").into(),
+			"vfs" => preset!("plugins/vfs").into(),
+			"video" => preset!("plugins/video").into(),
+			"zoxide" => preset!("plugins/zoxide").into(),
+			"app" | "backdrop" | "current" | "entity" | "header" | "linemode" | "marker" | "markers"
+			| "modal" | "parent" | "preview" | "progress" | "rail" | "rails" | "root" | "status"
+			| "tab" | "tabs" | "tasks" | "tip" | "history" | "inline" | "none" | "null" | "sftp"
+			| "undo" => [][..].into(),
+			_ => return None,
+		})
 	}
 }
 
@@ -103,8 +83,8 @@ impl Loader {
 		F: FnOnce(&Chunk) -> T,
 	{
 		let (full, plugin, entry) = Self::explode_name_parts(name)?;
-		if let Some(c) = self.cache.read().get(full) {
-			return Self::compatible_or_error(full, c).map(|_| f(c));
+		if let Some(c) = self.cached(full) {
+			return Self::compatible_or_error(full, &c).map(|_| f(&c));
 		}
 
 		let p = Xdg::config_dir().join(format!("plugins/{plugin}.yazi/{entry}.lua"));
@@ -117,7 +97,7 @@ impl Loader {
 		let result = Self::compatible_or_error(full, &chunk);
 		let inspect = f(&chunk);
 
-		self.cache.write().insert(full.into(), chunk);
+		self.cache.write().entry(full.into()).or_insert_with(|| Arc::new(chunk));
 		result.map(|_| inspect)
 	}
 
@@ -137,23 +117,25 @@ impl Loader {
 	}
 
 	async fn load_new(&self, lua: &Lua, name: &str) -> mlua::Result<Table> {
-		let mut mode = ChunkMode::Text;
-		let f = match self.cache.read().get(name) {
-			Some(c) => {
-				mode = c.mode;
-				lua.load(c).set_name(name).into_function()
-			}
-			None => Err(format!("Plugin `{name}` not found").into_lua_err()),
-		}?;
+		let Some(chunk) = self.cached(name) else {
+			return Err(format!("Plugin `{name}` not found").into_lua_err());
+		};
+		let f = lua.load(&*chunk).set_name(name).into_function()?;
 
-		if mode != ChunkMode::Binary {
-			let b = f.dump(LOG_LEVEL.get().is_none());
-			if let Some(c) = self.cache.write().get_mut(name) {
-				c.mode = ChunkMode::Binary;
-				c.bytes = Cow::Owned(b);
+		if chunk.mode != ChunkMode::Binary {
+			let bytes = Cow::Owned(f.dump(LOG_LEVEL.get().is_none()));
+			if let Some(cached) = self.cache.write().get_mut(name)
+				&& Arc::ptr_eq(cached, &chunk)
+			{
+				*cached = Arc::new(Chunk {
+					mode: ChunkMode::Binary,
+					bytes,
+					since: chunk.since.clone(),
+					sync_peek: chunk.sync_peek,
+					sync_entry: chunk.sync_entry,
+				});
 			}
 		}
-
 		f.call_async(()).await
 	}
 

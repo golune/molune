@@ -1,4 +1,11 @@
-# Changelog
+# Molune changelog
+
+## Molune development
+
+- Added editable Places, terminal drag selection, transfer conflict review, startup profiles, preview controls and JSON status.
+- Reduced startup work for optional features and deferred fallback watcher and virtual report workers until needed.
+
+## Inherited Yazi changelog
 
 All notable changes to this project will be documented in this file.
 

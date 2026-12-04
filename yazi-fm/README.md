@@ -1,5 +1,7 @@
 # yazi-fm
 
-This crate is part of [Yazi][source], and it is not supposed to be used outside, as there are no guarantees about the stability of its API.
+This internal crate is part of [Molune](../README.md) and is derived from [Yazi][source]. Its Rust API may change between releases.
+
+The packaged executable is `molune`.
 
 [source]: https://github.com/sxyazi/yazi

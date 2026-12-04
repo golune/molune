@@ -45,6 +45,8 @@ impl Adapter {
 		driver.image_show(path, max).await
 	}
 
+	pub fn supports_splash(&self) -> bool { !Drivers::matches(&EMULATOR).needs_ueberzug() }
+
 	pub async fn splash_show<P: Into<PathBuf>>(&self, path: P, area: Rect) -> Result<()> {
 		let driver = Drivers::matches(&EMULATOR);
 		if !driver.needs_ueberzug() {

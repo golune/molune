@@ -1,9 +1,11 @@
 use anyhow::Result;
+use mlua::{Function, Table};
 use ratatui_core::layout::{Margin, Position};
 use yazi_actor::act;
-use yazi_config::{LAYOUT, YAZI};
+use yazi_config::{LAYOUT, YAZI, mgr::MouseEvents};
 use yazi_core::Ctx;
 use yazi_macro::{emit, render, warn};
+use yazi_plugin::LUA;
 use yazi_shared::{Layer, event::{ActionCow, Event}};
 use yazi_term::event::{ClipboardEvent, DndEvent, Event as TermEvent, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 
@@ -65,7 +67,22 @@ impl<'a> Dispatcher<'a> {
 		}
 	}
 
+	fn cancel_marquee() -> Result<bool> {
+		if !YAZI.mgr.mouse_events.get().contains(MouseEvents::CLICK | MouseEvents::DRAG) {
+			return Ok(false);
+		}
+
+		let current: Table = LUA.globals().raw_get("Current")?;
+		let cancel: Function = current.raw_get("cancel_marquee")?;
+		let canceled = cancel.call::<bool>(())?;
+		render!(canceled);
+		Ok(canceled)
+	}
+
 	fn dispatch_key(&mut self, key: KeyEvent) -> Result<()> {
+		if Self::cancel_marquee()? && key.code == yazi_term::event::KeyCode::Escape {
+			return Ok(());
+		}
 		Router::new(self.app).route(key)?;
 		Ok(())
 	}
@@ -153,11 +170,15 @@ impl<'a> Dispatcher<'a> {
 	}
 
 	fn dispatch_resize(&mut self) -> Result<()> {
+		Self::cancel_marquee()?;
 		let cx = &mut Ctx::active(&mut self.app.core);
 		act!(app:resize, cx, crate::Root::reflow as fn(_) -> _).map(drop)
 	}
 
 	fn dispatch_focus(&mut self, lost: bool) -> Result<()> {
+		if lost {
+			Self::cancel_marquee()?;
+		}
 		let cx = &mut Ctx::active(&mut self.app.core);
 		act!(app:focus, cx, lost).map(drop)
 	}

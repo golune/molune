@@ -1,5 +1,5 @@
 use anyhow::Result;
-use yazi_config::LAYOUT;
+use yazi_config::{LAYOUT, YAZI};
 use yazi_core::Ctx;
 use yazi_macro::succ;
 use yazi_parser::mgr::PeekForm;
@@ -33,6 +33,11 @@ impl Actor for Peek {
 		}
 
 		let mime = cx.mgr.mimetype.owned(&hovered.url).unwrap_or_default();
+		if !YAZI.preview.allows(&hovered, &mime) {
+			cx.preview_mut().folder_lock = None;
+			succ!(cx.preview_mut().reset());
+		}
+
 		if !cx.preview().same_url(&hovered.url) {
 			cx.preview_mut().skip = cx.hovered_folder().map(|f| f.offset).unwrap_or_default();
 		}

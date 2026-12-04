@@ -36,11 +36,28 @@ impl Tasks {
 			return;
 		}
 
-		let mut loaded = self.scheduler.preload.loaded.lock();
+		let radius = YAZI.preview.preload_radius;
+		let cursor = tab.current.cursor;
+		let entries = &tab.current.entries;
+		let near = cursor.saturating_sub(radius.into())
+			..cursor.saturating_add(radius.into()).saturating_add(1).min(entries.len());
+
+		let mut loaded = None;
 		for f in paged {
-			let hash = FileSig(f).hash_u64();
 			let mime = mimetype.get(&f.url).unwrap_or_default();
+			if !YAZI.preview.allows(f, mime) {
+				continue;
+			}
+			let mut hash = None;
 			for p in YAZI.plugin.preloaders.matches(f, mime) {
+				if radius != u8::MAX
+					&& matches!(p.name.as_str(), "image" | "magick" | "svg" | "video" | "pdf" | "font")
+					&& !near.clone().any(|i| i != cursor && entries[i].url == f.url)
+				{
+					continue;
+				}
+				let hash = *hash.get_or_insert_with(|| FileSig(f).hash_u64());
+				let loaded = loaded.get_or_insert_with(|| self.scheduler.preload.loaded.lock());
 				if loaded.get_or_insert_mut(hash, Loaded::default).mark(p.idx, p.rev) {
 					self.scheduler.preload_paged(PreloadInPreload::new(p, f, hash, mime).scoped(tab));
 				}

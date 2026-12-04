@@ -13,30 +13,32 @@ use crate::{Reporter, WATCHER, Watchee};
 
 pub(crate) struct Local {
 	primary:     Option<RecommendedWatcher>,
-	alternative: PollWatcher,
+	alternative: Option<PollWatcher>,
+	reporter:    Reporter,
 }
 
 impl Local {
 	pub(crate) fn serve(rx: mpsc::UnboundedReceiver<UrlBuf>, reporter: Reporter) -> Self {
 		tokio::spawn(Self::changed(rx));
 
-		let config = notify::Config::default().with_poll_interval(Duration::from_secs(1));
-		let handler = move |res: Result<notify::Event>| {
-			if let Ok(event) = res
-				&& !event.kind.is_access()
-			{
-				reporter.report(event.paths);
-			}
-		};
-
-		let primary = RecommendedWatcher::new(handler.clone(), config.clone());
-		let alternative = PollWatcher::new(handler, config).unwrap();
+		let primary =
+			RecommendedWatcher::new(Self::handler(reporter.clone()), notify::Config::default());
 
 		if let Err(e) = &primary {
 			error!("Failed to initialize primary watcher: {e:?}");
 		}
 
-		Self { primary: primary.ok(), alternative }
+		Self { primary: primary.ok(), alternative: None, reporter }
+	}
+
+	fn handler(reporter: Reporter) -> impl FnMut(Result<notify::Event>) {
+		move |res| {
+			if let Ok(event) = res
+				&& !event.kind.is_access()
+			{
+				reporter.report(event.paths);
+			}
+		}
 	}
 
 	pub(crate) fn watch(&mut self, watchee: &mut Watchee) -> Result<()> {
@@ -51,8 +53,17 @@ impl Local {
 		}
 
 		yazi_macro::debug!("Watching {path:?} with alternative watcher");
+		if self.alternative.is_none() {
+			let config = notify::Config::default().with_poll_interval(Duration::from_secs(1));
+			self.alternative = Some(PollWatcher::new(Self::handler(self.reporter.clone()), config)?);
+		}
+
 		*alt = true;
-		self.alternative.watch(path, RecursiveMode::NonRecursive)
+		self
+			.alternative
+			.as_mut()
+			.expect("poll watcher initialized")
+			.watch(path, RecursiveMode::NonRecursive)
 	}
 
 	pub(crate) fn unwatch(&mut self, watchee: &Watchee) -> Result<()> {
@@ -60,7 +71,7 @@ impl Local {
 			watchee.as_local().ok_or_else(|| notify::Error::generic("Not a local watchee"))?;
 
 		let result = if alt {
-			self.alternative.unwatch(path)
+			self.alternative.as_mut().map_or(Ok(()), |watcher| watcher.unwatch(path))
 		} else if let Some(primary) = &mut self.primary {
 			primary.unwatch(path)
 		} else {

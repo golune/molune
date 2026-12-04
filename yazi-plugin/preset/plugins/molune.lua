@@ -1,11 +1,10 @@
 local M = {}
 
-local function notify(message)
-	ya.notify { title = "Molune", content = tostring(message), level = "error", timeout = 5 }
-end
+local function notify(message) ya.notify { title = "Molune", content = tostring(message), level = "error", timeout = 5 } end
 
 local pins = ya.sync(function()
-	return Places.urls(), tostring(cx.tab.current.cwd)
+	local urls, project = Places.urls()
+	return urls, tostring(cx.tab.current.cwd), project, Places._labels, Places.recent
 end)
 
 local open = ya.sync(function(_, activate)
@@ -36,12 +35,31 @@ local open = ya.sync(function(_, activate)
 	end
 end)
 
-local paste = ya.sync(function(_, image_only)
-	if not image_only and #cx.yanked > 0 then
-		ya.emit("paste", {})
-	else
-		return tostring(cx.tab.current.cwd)
+local clipboard_files = ya.sync(function()
+	local paths = {}
+	for _, file in ipairs(cx.yanked) do
+		paths[#paths + 1] = tostring(file.url.physical)
 	end
+	return paths, cx.yanked.is_cut, tostring(cx.tab.current.cwd.physical)
+end)
+
+local paste_uncontested = ya.sync(function(_, paths, cut, dest)
+	if cx.yanked.is_cut ~= cut or #cx.yanked ~= #paths then
+		return false
+	end
+	for i, file in ipairs(cx.yanked) do
+		if tostring(file.url.physical) ~= paths[i] then
+			return false
+		end
+	end
+
+	ya.emit("paste", { target = Url(dest), scope = rt.scope() })
+	return true
+end)
+
+local refresh_places = ya.sync(function()
+	Places._urls = nil
+	ui.render()
 end)
 
 local hovered = ya.sync(function()
@@ -52,9 +70,15 @@ end)
 local context = ya.sync(function()
 	local file = cx.tab.current.hovered
 	local source = #cx.yanked == 1 and cx.yanked[1]
-	return file and tostring(file.url.physical), file and file.name, file and file.stat.is_dir,
-		file and file.stat.is_file and not file.stat.is_link, cx.tab.current.cwd.spec.scheme == "trash",
-		#cx.tab.selected, #cx.yanked > 0, source and source.stat.is_file and not source.stat.is_link and tostring(source.url.physical), cx.yanked.is_cut
+	return file and tostring(file.url.physical),
+		file and file.name,
+		file and file.stat.is_dir,
+		file and file.stat.is_file and not file.stat.is_link,
+		cx.tab.current.cwd.spec.scheme == "trash",
+		#cx.tab.selected,
+		#cx.yanked > 0,
+		source and source.stat.is_file and not source.stat.is_link and tostring(source.url.physical),
+		cx.yanked.is_cut
 end)
 
 local clear_cut = ya.sync(function(_, path)
@@ -65,10 +89,13 @@ end)
 
 local function unchanged(url, before)
 	local now = fs.lstat(url)
-	return now and now.is_file and not now.is_link
-		and now.dev == before.dev and now.ino == before.ino and now:hash(true) == before:hash(true)
+	return now
+		and now.is_file
+		and not now.is_link
+		and now.dev == before.dev
+		and now.ino == before.ino
+		and now:hash(true) == before:hash(true)
 end
-
 
 local begin_move = ya.sync(function(state, prompt)
 	if state.moving then
@@ -111,7 +138,7 @@ function M:move_hint()
 end
 
 function M:entry(job)
-	local action = job.args[1]
+	local action = job.args.action or job.args[1]
 	if action == "move" then
 		local direction = job.args[2]
 		local columns = cx.tab.pref.linemode == "grid" and Current.columns(ui.area("current")) or 0
@@ -137,9 +164,9 @@ function M:entry(job)
 			ya.emit("escape", { parent = true })
 		end
 	elseif action == "move-to" or action == "move-path" then
-		self:move_to(action == "move-path")
-	elseif action == "context" or action == "context-folder" then
-		self:context_menu(job, action == "context-folder")
+		self:move_to(action == "move-path", job.scope)
+	elseif action == "context" or action == "context-folder" or action == "context-place" then
+		self:context_menu(job, action)
 	elseif action == "checksum" then
 		local path = hovered()
 		if path then
@@ -175,6 +202,8 @@ function M:entry(job)
 		if choice then
 			ya.emit("sort", { choices[choice][2], reverse = choices[choice][3], scope = job.scope })
 		end
+	elseif action == "places" then
+		self:places(job)
 	elseif action == "pin-next" or action == "pin-prev" then
 		self:cycle(job.scope, action == "pin-next" and 1 or -1)
 	elseif action == "open" or action == "activate" then
@@ -183,19 +212,23 @@ function M:entry(job)
 			require("extract"):extract(Url(url), true, true)
 		end
 	elseif action == "paste" or action == "paste-image" then
-		local cwd = paste(action == "paste-image")
-		if cwd then
-			require("clipboard").paste_image(Url(cwd), job.scope)
-		end
+		self:paste(job, action == "paste-image")
 	elseif action == "zip" or action == "zip-password" then
 		self:zip(job.scope, action == "zip-password")
 	end
 end
 
-function M:context_menu(job, folder)
+function M:context_menu(job, kind)
 	local path, name, is_dir, is_file, trash, count, yanked, source, cut = context()
 	local title, actions
-	if folder or not name then
+	if kind == "context-place" then
+		local pinned = job.args.path
+		if not rt.mgr.edit_places or not pinned or pinned == os.getenv("MOLUNE_PROJECT_ROOT") then
+			return
+		end
+		title = ui.printable(Url(pinned).name or pinned)
+		actions = self:place_actions(pinned)
+	elseif kind == "context-folder" or not name then
 		title = "Current folder"
 		actions = { { "Paste into this folder", "plugin", { "molune", "paste" } } }
 	elseif trash then
@@ -213,9 +246,22 @@ function M:context_menu(job, folder)
 			{ "Cut", "yank", { cut = true } },
 		}
 		if is_dir and yanked then
-			actions[#actions + 1] = { "Paste into folder", "paste", { target = Url(path) } }
+			actions[#actions + 1] = { "Paste into folder", "paste-folder", path }
 		elseif is_file and source and source ~= path and Url(source).spec.is_regular and Url(path).spec.is_regular then
 			actions[#actions + 1] = { "Paste and replace file…", "replace" }
+		end
+		if is_dir and path and rt.mgr.edit_places and Url(path).spec.is_regular then
+			local places = pins()
+			local pinned = false
+			for _, place in ipairs(places) do
+				if place == path then
+					pinned = true
+					break
+				end
+			end
+			if not pinned then
+				actions[#actions + 1] = { "Pin to Places", "edit-place", path, "pin" }
+			end
 		end
 		if is_file then
 			actions[#actions + 1] = { "Read SHA checksum…", "checksum" }
@@ -232,14 +278,18 @@ function M:context_menu(job, folder)
 		labels[i] = action[1]
 	end
 	local pos = { "center", w = 42, h = #labels + 2 }
-	local x, y = tonumber(job.args[2]), tonumber(job.args[3])
+	local x, y = tonumber(job.args.x or job.args[2]), tonumber(job.args.y or job.args[3])
 	if x and y then
 		pos[1], pos.x, pos.y = "top-left", x, y
 	end
 	local choice = ya.pick { title = title, items = labels, pos = pos, dismiss_on_outside_click = true }
 	if choice then
 		local action = actions[choice]
-		if action[2] == "replace" then
+		if action[2] == "edit-place" then
+			self:edit_place(action[3], action[4], job.scope)
+		elseif action[2] == "paste-folder" then
+			self:paste(job, false, action[3])
+		elseif action[2] == "replace" then
 			self:replace_file(source, path, cut, job.scope)
 		elseif action[2] == "checksum" then
 			self:checksum(path)
@@ -249,9 +299,123 @@ function M:context_menu(job, folder)
 	end
 end
 
+function M:place_actions(path)
+	local urls, _, project = pins()
+	local actions =
+		{ { "Unpin from Places", "edit-place", path, "unpin" }, { "Edit label…", "edit-place", path, "label" } }
+	for i, url in ipairs(urls) do
+		if path == url then
+			if i > 1 and urls[i - 1] ~= project then
+				actions[#actions + 1] = { "Move up", "edit-place", path, "up" }
+			end
+			if i < #urls then
+				actions[#actions + 1] = { "Move down", "edit-place", path, "down" }
+			end
+			break
+		end
+	end
+	return actions
+end
+
+function M:edit_place(path, action, scope)
+	local values
+	if action == "pin" then
+		local stat, err = fs.stat(Url(path))
+		if not stat or not stat.is_dir then
+			return notify(err or "This location is no longer a directory.")
+		end
+	elseif action == "label" then
+		local _, _, _, labels = pins()
+		local value, event = ya.input {
+			title = "Place label (empty to reset)",
+			value = labels[path] or "",
+			scope = scope,
+			pos = { "top-center", y = 2, w = 50 },
+		}
+		if event ~= 1 then
+			return
+		end
+		values = { value }
+	elseif action == "up" or action == "down" then
+		local urls, _, project = pins()
+		for i, url in ipairs(urls) do
+			if url == path then
+				local next = i + (action == "up" and -1 or 1)
+				if not urls[next] or urls[next] == project then
+					return
+				end
+				urls[i], urls[next] = urls[next], urls[i]
+				values, action = urls, "order"
+				break
+			end
+		end
+		if not values then
+			return
+		end
+	end
+	local ok, err = rt.mgr.edit_place(path, action, values)
+	if ok then
+		refresh_places()
+	else
+		notify(err)
+	end
+end
+
+function M:places(job)
+	local urls, cwd, project, labels, recent = pins()
+	local items, actions = {}, {}
+	local function add(label, path, action)
+		items[#items + 1], actions[#actions + 1] = ui.printable(label), { path, action }
+	end
+	if rt.mgr.edit_places and Url(cwd).spec.is_regular then
+		local pinned = false
+		for _, url in ipairs(urls) do
+			pinned = pinned or url == cwd
+		end
+		if not pinned then
+			add("Pin current folder", cwd, "pin")
+		end
+	end
+	for _, path in ipairs(urls) do
+		add(labels[path] or ya.readable_path(path), path)
+	end
+	for _, path in ipairs(recent or {}) do
+		add("Recent · " .. ya.readable_path(path), path, "open")
+	end
+	if #items == 0 then
+		return notify("No Places configured.")
+	end
+
+	local index = ya.pick { title = "Places", items = items, pos = { "center", w = 57, h = math.min(#items + 2, 18) } }
+	if not index then
+		return
+	end
+	local path, action = table.unpack(actions[index])
+	if action == "pin" then
+		return self:edit_place(path, action, job.scope)
+	elseif not action and path ~= project and rt.mgr.edit_places then
+		local options = self:place_actions(path)
+		local choices = { "Open" }
+		for _, option in ipairs(options) do
+			choices[#choices + 1] = option[1]
+		end
+		index = ya.pick {
+			title = ui.printable(labels[path] or ya.readable_path(path)),
+			items = choices,
+			pos = { "center", w = 45, h = #choices + 2 },
+		}
+		if not index then
+			return
+		elseif index > 1 then
+			return self:edit_place(path, options[index - 1][4], job.scope)
+		end
+	end
+	ya.emit("cd", { Url(path), raw = true, scope = job.scope })
+end
+
 function M:checksum(path)
-	local mode = ya.pick { title = "Read SHA checksum", items = { "SHA-256", "SHA-512" },
-		pos = { "center", w = 36, h = 4 } }
+	local mode =
+		ya.pick { title = "Read SHA checksum", items = { "SHA-256", "SHA-512" }, pos = { "center", w = 36, h = 4 } }
 	if not mode then
 		return
 	end
@@ -263,29 +427,34 @@ function M:checksum(path)
 		return notify(err)
 	end
 
-	if ya.confirm {
-		title = ui.Line("SHA-" .. bits .. " · " .. ui.printable(url.name or path)),
-		body = ui.Text(digest .. "\n\nCopy checksum to clipboard?"):wrap(ui.Wrap.YES),
-		pos = { "center", w = 70, h = 9 },
-	} then
+	if
+		ya.confirm {
+			title = ui.Line("SHA-" .. bits .. " · " .. ui.printable(url.name or path)),
+			body = ui.Text(digest .. "\n\nCopy checksum to clipboard?"):wrap(ui.Wrap.YES),
+			pos = { "center", w = 70, h = 9 },
+		}
+	then
 		ya.clipboard(digest)
 	end
 end
 
-function M:replace_file(source, target, cut, scope)
+function M:replace_file(source, target, cut, scope, reviewed)
 	local from, to = Url(source), Url(target)
-	local src, dest = fs.lstat(from), fs.lstat(to)
+	local src, dest = reviewed and reviewed.source or fs.lstat(from), reviewed and reviewed.dest or fs.lstat(to)
 	if not src or not src.is_file or src.is_link or not dest or not dest.is_file or dest.is_link then
 		return notify("Replacement requires two regular local files.")
 	elseif src.dev == dest.dev and src.ino ~= 0 and src.ino == dest.ino then
 		return notify("The source and destination are the same file.")
 	end
 
-	if not ya.confirm {
-		title = ui.Line("Are you sure you want to overwrite this file?"),
-		body = ui.Text(ui.printable(target) .. "\n\nReplace it with " .. ui.printable(source)):wrap(ui.Wrap.YES),
-		pos = { "center", w = 68, h = 10 },
-	} then
+	if
+		not reviewed
+		and not ya.confirm {
+			title = ui.Line("Are you sure you want to overwrite this file?"),
+			body = ui.Text(ui.printable(target) .. "\n\nReplace it with " .. ui.printable(source)):wrap(ui.Wrap.YES),
+			pos = { "center", w = 68, h = 10 },
+		}
+	then
 		return
 	end
 
@@ -297,7 +466,8 @@ function M:replace_file(source, target, cut, scope)
 		local moved, err = fs.rename(from, to)
 		if moved then
 			clear_cut(source)
-			return ya.emit("refresh", {})
+			ya.emit("refresh", {})
+			return true
 		elseif err.kind ~= "CrossesDevices" then
 			return notify(err)
 		end
@@ -331,18 +501,125 @@ function M:replace_file(source, target, cut, scope)
 			clear_cut(source)
 		else
 			notify(remove_err or "The destination was replaced, but the source was kept because it changed.")
+			return false
 		end
 	end
 	ya.emit("refresh", {})
+	return true
 end
 
-function M:move_to(prompt)
+function M:paste(job, image_only, target)
+	local paths, cut, cwd = clipboard_files()
+	if image_only or #paths == 0 then
+		return require("clipboard").paste_image(Url(target or cwd), job.scope)
+	end
+
+	local dest = Url(target or cwd)
+	if cut then
+		for _, path in ipairs(paths) do
+			if dest.spec.scheme == "sftp" or Url(path).spec.scheme == "sftp" then
+				return notify("Use Copy and Paste for network transfers.")
+			end
+		end
+	end
+
+	local remaining = self:transfer(paths, dest, cut, job.scope, paste_uncontested)
+	if cut and remaining and #remaining == 0 then
+		local current, still_cut = clipboard_files()
+		if still_cut and #current == #paths then
+			for i, path in ipairs(paths) do
+				if current[i] ~= path then
+					return
+				end
+			end
+			ya.emit("unyank", {})
+		end
+	end
+end
+
+function M:transfer(paths, dest, cut, scope, uncontested)
+	local plan, seen, conflicts, changed, planned = {}, {}, {}, 0, 0
+	for _, path in ipairs(paths) do
+		local from = Url(path)
+		local to = from.name and dest:join(from.name)
+		if not to or (cut and from.parent == dest) then
+			plan[#plan + 1] = { path = path }
+		else
+			local existing, err = fs.lstat(to)
+			if not existing and (not err or err.kind ~= "NotFound") then
+				notify(err or "Could not check destination.")
+				return
+			end
+
+			planned = planned + 1
+			local duplicate = seen[tostring(to)]
+			seen[tostring(to)] = true
+			local source
+			if existing and not duplicate and from.spec.is_regular and to.spec.is_regular then
+				source = fs.lstat(from)
+			end
+			plan[#plan + 1] =
+				{ path = path, from = from, to = to, existing = existing, duplicate = duplicate, source = source }
+			if existing or duplicate then
+				changed = changed + 1
+				if #conflicts < 4 then
+					conflicts[#conflicts + 1] = ui.truncate(ui.printable(from.name), { max = 58 })
+				end
+			end
+		end
+	end
+
+	if uncontested and changed == 0 and planned == #paths and not scope:cancelled() then
+		if not uncontested(paths, cut, tostring(dest)) then
+			notify("The clipboard changed. Run Paste again to review the new files.")
+		end
+		return
+	end
+
+	local choice
+	if changed > 0 then
+		local title = string.format("%d destination conflict(s) · %s", changed, table.concat(conflicts, ", "))
+		choice = ya.pick {
+			title = ui.printable(title),
+			items = { "Skip conflicts", "Keep both", "Replace existing local regular files", "Cancel entire batch" },
+			pos = { "center", w = 65, h = 6 },
+		}
+		if not choice or choice == 4 then
+			return
+		end
+	end
+
+	local remaining, moved = {}, 0
+	for _, item in ipairs(plan) do
+		local done
+		if not scope:cancelled() and item.to and (not item.existing and not item.duplicate or choice == 2) then
+			done = ya.task(cut and "move" or "copy", { from = item.from, to = item.to, scope = scope }):spawn()()
+		elseif not scope:cancelled() and choice == 3 and item.source then
+			done = self:replace_file(item.path, tostring(item.to), cut, scope, { source = item.source, dest = item.existing })
+		end
+		if done then
+			moved = moved + 1
+		else
+			remaining[#remaining + 1] = item.path
+		end
+	end
+
+	ya.notify {
+		title = (cut and "Move to " or "Copy to ") .. ui.printable(tostring(dest)),
+		content = string.format("%d %s · %d not completed", moved, cut and "moved" or "copied", #remaining),
+		level = #remaining == 0 and "info" or "warn",
+		timeout = 5,
+	}
+	return remaining
+end
+
+function M:move_to(prompt, scope)
 	local cwd, paths, staged = begin_move(prompt)
 	if not paths then
 		return
 	end
 
-	local ok, remaining = pcall(self.commit_move, self, cwd, paths, prompt, staged and paths or nil)
+	local ok, remaining = pcall(self.commit_move, self, cwd, paths, prompt, staged and paths or nil, scope)
 	if not ok then
 		notify(remaining)
 	end
@@ -353,7 +630,7 @@ function M:move_to(prompt)
 	end
 end
 
-function M:commit_move(cwd, paths, prompt, pending)
+function M:commit_move(cwd, paths, prompt, pending, scope)
 	local dest = Url(cwd)
 	if prompt then
 		local value, event = ya.input { title = "Move to folder", pos = { "top-center", y = 2, w = 56 } }
@@ -392,31 +669,22 @@ function M:commit_move(cwd, paths, prompt, pending)
 			names[#names + 1] = string.format("and %d more", #paths - #names)
 		end
 		local body = "Destination: " .. ui.printable(tostring(dest)) .. "\n\n" .. table.concat(names, "\n")
-		if not ya.confirm {
-			title = ui.Line("Move " .. #paths .. " item(s)?"),
-			body = ui.Text(body):wrap(ui.Wrap.YES),
-			pos = { "center", w = 68, h = 14 },
-		} then
+		if
+			not ya.confirm {
+				title = ui.Line("Move " .. #paths .. " item(s)?"),
+				body = ui.Text(body):wrap(ui.Wrap.YES),
+				pos = { "center", w = 68, h = 14 },
+			}
+		then
 			return pending
 		end
 	end
 
-	local remaining, moved = {}, 0
-	for _, path in ipairs(paths) do
-		local from = Url(path)
-		if from.parent ~= dest and from.name and ya.task("move", { from = from, to = dest:join(from.name) }):spawn()() then
-			moved = moved + 1
-		else
-			remaining[#remaining + 1] = path
-		end
+	local remaining = self:transfer(paths, dest, true, scope)
+	if remaining then
+		return #remaining > 0 and remaining or nil
 	end
-	ya.notify {
-		title = "Move to " .. ui.printable(tostring(dest)),
-		content = string.format("%d moved · %d not moved", moved, #remaining),
-		level = #remaining == 0 and "info" or "warn",
-		timeout = 5,
-	}
-	return #remaining > 0 and remaining or nil
+	return pending
 end
 
 function M:cycle(scope, step)

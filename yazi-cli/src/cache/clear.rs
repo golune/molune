@@ -10,6 +10,10 @@ impl Cache {
 
 		if path == Xdg::temp_dir() {
 			outln!("Clearing cache directory: \n{path:?}")?;
+			if path.symlink_metadata().is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound) {
+				return Ok(());
+			}
+			YAZI.preview.ensure_cache()?;
 			std::fs::remove_dir_all(path)?;
 		} else {
 			outln!(

@@ -1,10 +1,10 @@
-name: Test
+name: Molune tests
 
 on:
   push:
-    branches: [main]
+    branches: [molune, main]
   pull_request:
-    branches: [main]
+    branches: [molune, main]
 
 env:
   SCCACHE_GHA_ENABLED: true
@@ -36,6 +36,10 @@ jobs:
 
       - name: Test
         run: cargo test --workspace --verbose
+
+      - name: Test Molune terminal workflows
+        if: runner.os == 'Linux'
+        run: python3 scripts/test-molune-dev.py
 
   test-freebsd:
     runs-on: ubuntu-latest

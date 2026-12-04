@@ -1,6 +1,6 @@
 use std::hash::Hash;
 
-use mlua::{Function, Lua, Table};
+use mlua::{ExternalResult, Function, Lua, Table};
 use yazi_config::YAZI;
 use yazi_fs::{FsHash128, file::{FileRef, FileSig}};
 use yazi_shared::url::{Url, UrlBuf, UrlLike};
@@ -28,6 +28,7 @@ impl Utils {
 					return Ok(None);
 				}
 
+				YAZI.preview.ensure_cache().into_lua_err()?;
 				let sig = Sig(FileSig(f), t.raw_get("skip").unwrap_or_default());
 				Ok(Some(UrlBuf::from(YAZI.preview.cache_dir.join(sig.hash_u128_str(&mut [0; 26])))))
 			})

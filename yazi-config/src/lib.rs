@@ -39,6 +39,24 @@ pub fn try_init(merge: bool) -> anyhow::Result<()> {
 		yazi = yazi
 			.deserialize_over(&yazi::Yazi::read(&settings)?)
 			.with_context(|| format!("Failed to parse config {settings:?}"))?;
+		if let Some(name) = std::env::var_os("MOLUNE_STARTUP_PROFILE") {
+			let name = name
+				.to_str()
+				.filter(|name| {
+					!name.is_empty()
+						&& name.len() <= 64
+						&& name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+				})
+				.context("Invalid MOLUNE_STARTUP_PROFILE name")?;
+
+			let path = Xdg::config_dir().join("profiles").join(format!("{name}.toml"));
+			let profile = std::fs::read_to_string(&path)
+				.with_context(|| format!("Failed to read startup profile {path:?}"))?;
+			yazi = yazi
+				.deserialize_over(&profile)
+				.with_context(|| format!("Failed to parse startup profile {path:?}"))?;
+		}
+
 		keymap = parse("keymap.toml", keymap.deserialize_over(&keymap::Keymap::read()?))?;
 		vfs = parse("vfs.toml", vfs.deserialize_over(&vfs::Vfs::read()?))?;
 		theme = parse("theme.toml", theme.deserialize_over(&Theme::read()?))?;

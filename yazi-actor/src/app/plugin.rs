@@ -17,7 +17,7 @@ impl Actor for Plugin {
 	const NAME: &str = "plugin";
 
 	fn act(cx: &mut Ctx, Self::Form { opt, scope }: Self::Form) -> Result<Data> {
-		let mode = LOADER.read().get(&*opt.name).map(|chunk| opt.effective_mode(chunk));
+		let mode = LOADER.cached(&opt.name).map(|chunk| opt.effective_mode(&chunk));
 
 		if mode.unwrap_or(opt.mode) == PluginMode::Async {
 			succ!(cx.core.tasks.scheduler.plugin_entry(opt.into()));

@@ -159,6 +159,7 @@ function Entity:click(event, up)
 		ya.emit("escape", { select = true })
 		ya.emit("toggle", { state = "on" })
 	end
+	return double and not ctrl and event.is_left
 end
 
 -- Children

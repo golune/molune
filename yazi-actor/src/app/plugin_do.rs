@@ -24,27 +24,25 @@ impl Actor for PluginDo {
 			succ!();
 		}
 
-		let loader = LOADER.read();
-		let Some(chunk) = loader.get(&*opt.name) else {
+		let Some(chunk) = LOADER.cached(&opt.name) else {
 			succ!(warn!("plugin `{}` not found", opt.name));
 		};
 
-		if let Err(e) = Loader::compatible_or_error(&opt.name, chunk) {
+		if let Err(e) = Loader::compatible_or_error(&opt.name, &chunk) {
 			succ!(NotifyProxy::push_error("Incompatible plugin", e.to_string()));
 		}
 
-		if opt.effective_mode(chunk) != PluginMode::Sync {
+		if opt.effective_mode(&chunk) != PluginMode::Sync {
 			succ!(cx.core.tasks.scheduler.plugin_entry(opt.into()));
 		}
 
 		runtime_mut!(LUA)?.enter(RuntimeSeed::new(&*opt.name, &opt.scope), true);
 		defer! { _ = runtime_mut!(LUA).map(|mut r| r.leave()) }
 
-		let plugin = match LOADER.load_chunk(&LUA, &opt.name, chunk) {
+		let plugin = match LOADER.load_chunk(&LUA, &opt.name, &chunk) {
 			Ok(t) => t,
 			Err(e) => succ!(warn!("{e}")),
 		};
-		drop(loader);
 
 		let result = Lives::scope(cx, |_| {
 			if let Some(cb) = opt.callback {

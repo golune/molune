@@ -99,6 +99,8 @@ impl Emulator {
 		}
 	}
 
+	pub fn background(&self) -> Option<[u16; 3]> { self.background.get() }
+
 	pub fn light(&self) -> Option<bool> {
 		if let Some(light) = self.color_scheme.get() {
 			Some(light)

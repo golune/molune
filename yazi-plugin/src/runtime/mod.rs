@@ -1,1 +1,1 @@
-yazi_macro::mod_flat!(plugin runtime term);
+yazi_macro::mod_flat!(places plugin runtime term);

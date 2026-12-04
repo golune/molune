@@ -6,8 +6,8 @@ body:
   - type: textarea
     id: env
     attributes:
-      label: "`ya env` output"
-      description: Run `ya env` and paste the environment information here.
+      label: "`mo env` output"
+      description: Run `mo env` and remove private paths and hostnames before sharing the output.
       render: Shell
     validations:
       required: true
@@ -45,5 +45,5 @@ body:
       options:
         - label: I have searched the existing issues/discussions
           required: true
-        - label: The [latest nightly build](https://yazi-rs.github.io/docs/installation/#binaries) doesn't already have this feature
+        - label: I checked the current [Molune documentation](https://github.com/golune/molune#features) for this feature
           required: true
