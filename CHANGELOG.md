@@ -4,6 +4,10 @@
 
 ### Added
 
+- Added TAR.GZ compression and extraction and password-protected ZIP extraction with password retries.
+- Added context actions to extract archives, compress one or more selected items, and create files and folders. Open the menu with Shift+F10 or `g m`.
+- Added a tmux Split toggle with two independently navigable Molune processes, Alt+Left and Alt+Right focus, and no splash in the second pane.
+- Added file sizes and modification times to overwrite confirmations for paste, clipboard images, and rename collisions.
 - Added Linux session undo for eligible single-file renames with identity checks and atomic no-overwrite restoration.
 
 - Introduced Molune as a terminal file manager with an icon grid, compact and detailed listings, a Places sidebar, clickable breadcrumbs, view and sort pickers, and a searchable shortcut panel.
@@ -34,6 +38,7 @@
 
 ### Fixed
 
+- Restored plain ZIP extraction and kept password entry inside Molune.
 - Refresh Linux volumes on demand and open a USB volume at its verified mount point after UDisks2 mounts it.
 - Check the scheduler’s resolved copy destination before committing a staged replacement.
 

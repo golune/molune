@@ -44,7 +44,7 @@ Built upon [Yazi](https://github.com/sxyazi/yazi), Molune is an MIT-licensed for
 | Icon grid, list and detailed views | Copy, cut, paste, staged moves and conflict review |
 | Clickable breadcrumbs and editable Places | Trash and restoration |
 | Mouse, keyboard and trackpad navigation with drag selection | Clipboard image saving |
-| Terminal palette inheritance | AES-256 encrypted ZIP archives |
+| Terminal palette inheritance and a two-pane tmux view | TAR.GZ and ZIP compression and extraction, including password-protected ZIPs |
 | Configurable shortcuts, folder rules and startup profiles | SHA-256 and SHA-512 checksums |
 | Optional animated splash and preview limits | Background tasks and retryable copies |
 
@@ -80,7 +80,7 @@ Install Rust 1.99 or newer, Git, and a C toolchain. From the checkout, install b
 ```sh
 git clone --branch molune https://github.com/golune/molune.git
 cd molune
-cargo build --locked --release -p yazi-fm -p yazi-cli --bin molune --bin mo
+cargo build --locked --release --bin molune --bin mo
 mkdir -p "$HOME/.local/bin"
 install -m 755 target/release/molune target/release/mo "$HOME/.local/bin/"
 ```
@@ -106,7 +106,10 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | --- | --- |
 | Nerd Font | File and folder icons in the terminal. |
 | `wl-clipboard` or `xclip` | Desktop clipboard images on Wayland or X11, respectively. |
-| 7-Zip (`7zz` or `7z`) | ZIP creation and extraction, including encrypted archives. |
+| `tar` | TAR.GZ creation. |
+| `bsdtar` (libarchive) | Plain ZIP creation and extraction, and TAR.GZ extraction. |
+| 7-Zip (`7zz` or `7z`) | Password-protected ZIP creation and extraction, plus a fallback for plain ZIP and TAR.GZ extraction. |
+| `tmux` | Two-pane Split view inside a tmux session. |
 | UDisks2 | Mount and unmount actions for removable volumes on Linux. |
 | `fzf` | Optional fuzzy ranking for Shift+F, plus interactive fuzzy navigation. |
 | `fd`, `ripgrep`, `zoxide` | Recursive filename search, content search, and recent folders. |
@@ -125,7 +128,7 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | **g p** | Open or edit Places. |
 | **WASD / arrows** | Move through the grid. Left or Up at the first grid item opens its parent. |
 | **Backspace / Esc** | Backspace goes to the parent. Esc first dismisses the active mode or staged move. |
-| **Enter** | Select the focused item. Press again to open it, extract a ZIP, or run an executable. |
+| **Enter** | Select the focused item. Press again to open it, extract a ZIP or TAR.GZ, or run an executable. |
 | **Shift+C / Shift+X / Shift+P** | Copy, cut, and paste. With no pending file copy or cut, Shift+P checks for a clipboard image. |
 | **Shift+M / Shift+Alt+M** | Stage and confirm a local move, or enter and review a destination path. |
 | **Shift+N / (+)** | Choose File or Folder, then enter the new item’s name. |
@@ -134,7 +137,9 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | **F2 / F6 / Shift+L** | Rename, select a sort order, or change the listing view. |
 | **Delete / Shift+D** | Move to Trash or permanently delete, respectively. |
 | **Shift+Z / Shift+Alt+Z** | Create a ZIP or enter and confirm a password for AES-256 encryption. |
-| **Right-click / Shift+F10** | Open context actions. Right-click blank space to paste into the current folder. |
+| **Right-click / Shift+F10 / `g m`** | Open context actions. Right-click blank space for paste and creation in the current folder. |
+| **Split / `g v`** | Toggle a second Molune pane in a standalone tmux window. |
+| **Alt+Left / Alt+Right** | Focus the left or right Molune pane when split. |
 | **`c h`** | Read the focused file’s SHA-256 or SHA-512 checksum. |
 | **Ctrl+Shift+V** | Paste a clipboard image directly when the terminal forwards this shortcut. |
 | **`g t` / Ctrl+Shift+Z** | Open Trash or restore items from Trash, respectively. |
@@ -173,11 +178,19 @@ If you have files queued for paste, use **Ctrl+Shift+V** when the terminal forwa
 
 ### Context menus and checksums
 
-Right-click a file or folder for actions such as Copy, Cut, Rename, and Inspect. Both **Move to Trash…** and **Delete permanently…** always ask for confirmation from this menu. Right-click empty space to paste into the current directory, or right-click a folder and choose **Paste into folder** to paste without opening it. Both use unique names when an item already exists.
+Right-click a file or folder for actions such as Copy, Cut, Rename, and Inspect. Both **Move to Trash…** and **Delete permanently…** always ask for confirmation from this menu. Right-click empty space to paste or create a file or folder in the current directory, or right-click a folder and choose **Paste into folder** to paste without opening it. Both use unique names when an item already exists.
 
-With one regular local file copied or cut, right-click another regular local file and choose **Paste and replace file…**. Review both paths and confirm with **Yes** or **No**. The copy is staged before replacing the destination. Hover to highlight a menu option, and click to choose it.
+With one regular local file copied or cut, right-click another regular local file and choose **Paste and replace file…**. Compare both paths, sizes, and modification times, then confirm with **Yes** or **No**. The copy is staged before replacing the destination. Hover to highlight a menu option, and click to choose it.
 
 Choose **Read SHA checksum…** from a file’s context menu, or press `c h` on the focused file. Molune reads the file in chunks to calculate SHA-256 or SHA-512. The result can be copied to the clipboard.
+
+### Archives
+
+Select files or folders in the same local directory and open the context menu. Choose **Compress to .tar.gz**, **Compress to .zip**, or **Compress to password-protected .zip…**. Encrypted ZIP creation asks for the password twice and uses AES-256. For ZIP, TAR.GZ, or TGZ files, choose **Decompress**, or press Enter twice on the focused archive. Molune asks for the password when needed. Extracted contents and new archives are given unique destination names when a name is already taken.
+
+### Split view
+
+Inside a standalone tmux window, click **Split** or press `g v` to open a second Molune process in the same folder. It skips the splash and navigates independently. Switch focus with Alt+Left or Alt+Right. Toggle Split again to zoom the active pane while preserving both sessions. Split manages at most two panes per window.
 
 ### Moves and Trash
 
