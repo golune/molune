@@ -62,15 +62,14 @@ end
 
 function M:seek(job) require("code"):seek(job) end
 
-function M.spawn_7z(args, stdin)
+function M.spawn_7z(args, stdin, cwd)
 	local last_err = nil
 	local try = function(name)
-		local child, err = Command(name)
-			:arg(args)
-			:stdin(stdin or Command.NULL)
-			:stdout(Command.PIPED)
-			:stderr(Command.PIPED)
-			:spawn()
+		local cmd = Command(name)
+		if cwd then
+			cmd:cwd(cwd)
+		end
+		local child, err = cmd:arg(args):stdin(stdin or Command.NULL):stdout(Command.PIPED):stderr(Command.PIPED):spawn()
 		if not child then
 			last_err = err
 		end

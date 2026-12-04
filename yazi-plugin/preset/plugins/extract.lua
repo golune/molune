@@ -2,6 +2,11 @@ local function fail(s, ...) error(string.format(s, ...)) end
 
 local M = {}
 
+function M.supported(name)
+	name = (name or ""):lower()
+	return name:sub(-4) == ".zip" or name:sub(-7) == ".tar.gz" or name:sub(-4) == ".tgz"
+end
+
 function M:new(from, to, noisy)
 	if not from then
 		fail("No URL provided")
@@ -99,21 +104,61 @@ function M:try_unpack(pwd)
 	end
 	self.shared.tmps[#self.shared.tmps + 1] = tmp
 
+	local backend_error
+	if self.from.spec.is_regular and M.supported(self.from.name) and pwd == "" then
+		local output = Command("bsdtar")
+			:arg({
+				"-xf",
+				tostring(self.from.path),
+				"-C",
+				tostring(tmp.path),
+				"--no-same-owner",
+				"--no-same-permissions",
+			})
+			:stdin(Command.NULL)
+			:output()
+		if output and output.status.success then
+			return tmp
+		elseif output then
+			backend_error = output.stderr
+			if fs.remove_dir_all(tmp) then
+				if not fs.create_dir(tmp) then
+					fail("Could not reset the extraction directory")
+				end
+			else
+				fail("Could not clear the extraction directory")
+			end
+		end
+	end
+
 	local archive = require("archive")
-	local child, err = archive.spawn_7z {
+	local args = {
 		"x",
 		"-aou",
 		"-sccUTF-8",
 		"-bso0",
 		"-bsp1",
-		"-p" .. pwd,
 		"-o" .. tostring(tmp),
 		tostring(self.from),
 	}
+	if pwd == "" then
+		table.insert(args, 2, "-p")
+	end
+	local child, err = archive.spawn_7z(args, pwd ~= "" and Command.PIPED or Command.NULL)
 	if not child then
-		fail("Failed to start `7zz` or `7z`: %s", err)
+		if backend_error and backend_error:lower():find("passphrase", 1, true) then
+			fail("Install 7-Zip (7zz or 7z) to open encrypted ZIP archives")
+		end
+		fail("Extraction needs bsdtar or 7-Zip: %s", backend_error or err)
 	end
 	self.shared.child = child
+	if pwd ~= "" then
+		local sent, send_err = child:write_all(pwd .. "\n")
+		if not sent or not child:flush() then
+			fail("Could not send the archive password: %s", send_err or "pipe closed")
+		end
+		ya.drop(child:take_stdin())
+	end
 	self.shared.task:progress { workload = 100 }
 
 	local chunks, tail, cur, last = {}, "", 0, 0
@@ -141,7 +186,7 @@ function M:try_unpack(pwd)
 	self.shared.task:progress { processed = 100 - last }
 
 	local stderr = table.concat(chunks)
-	if status.code == 2 and archive.is_encrypted(stderr) then
+	if status.code == 2 and (archive.is_encrypted(stderr) or stderr:lower():find("password", 1, true)) then
 		return nil, true -- Needs a retry
 	elseif status.code ~= 0 then
 		fail("7zip exited with code %s while extracting '%s':\n%s", status.code, self.from, stderr)

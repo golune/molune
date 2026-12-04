@@ -7,6 +7,23 @@ local pins = ya.sync(function()
 	return urls, tostring(cx.tab.current.cwd), project, Places._labels, Places.recent
 end)
 
+local function is_archive(name)
+	name = (name or ""):lower()
+	return name:sub(-4) == ".zip" or name:sub(-7) == ".tar.gz" or name:sub(-4) == ".tgz"
+end
+
+local archive_paths = ya.sync(function()
+	local paths = {}
+	for _, file in ipairs(cx.tab.selected) do
+		paths[#paths + 1] = tostring(file.url.physical)
+	end
+	local file = cx.tab.current.hovered
+	if #paths == 0 and file then
+		paths[1] = tostring(file.url.physical)
+	end
+	return paths
+end)
+
 local open = ya.sync(function(_, activate)
 	local file = cx.tab.current.hovered
 	if not file then
@@ -26,8 +43,8 @@ local open = ya.sync(function(_, activate)
 			ya.emit("toggle", { state = "off" })
 		end
 		ya.emit("enter", {})
-	elseif file.url.spec.is_regular and (file.url.ext or ""):lower() == "zip" then
-		return tostring(file.url)
+	elseif file.url.spec.is_regular and is_archive(file.name) then
+		return tostring(file.url.physical)
 	elseif file.url.spec.is_regular and file.stat.is_file and file.stat.is_exec then
 		ya.emit("shell", { "%h", block = true })
 	else
@@ -214,7 +231,7 @@ function M:entry(job)
 	elseif action == "paste" or action == "paste-image" then
 		self:paste(job, action == "paste-image")
 	elseif action == "zip" or action == "zip-password" then
-		self:zip(job.scope, action == "zip-password")
+		self:compress(archive_paths(), job.scope, "zip", action == "zip-password")
 	end
 end
 
@@ -273,11 +290,33 @@ function M:context_menu(job, kind)
 		actions[#actions + 1] = { "Delete permanently…", "remove", { permanently = true, confirm = true } }
 	end
 
+	if kind ~= "context-place" and not trash then
+		local paths = archive_paths()
+		if kind ~= "context-folder" and #paths > 0 then
+			local decompress, local_files = true, true
+			for _, selected in ipairs(paths) do
+				local url = Url(selected)
+				local_files = local_files and url.spec.is_regular
+				decompress = decompress and is_archive(url.name)
+			end
+			if local_files then
+				if decompress then
+					actions[#actions + 1] = { "Decompress", "decompress", paths }
+				end
+				actions[#actions + 1] = { "Compress to .tar.gz", "compress", paths, "tar.gz" }
+				actions[#actions + 1] = { "Compress to .zip", "compress", paths, "zip" }
+				actions[#actions + 1] = { "Compress to password-protected .zip…", "compress", paths, "zip", true }
+			end
+		end
+		actions[#actions + 1] = { "Create new - File", "create", 1 }
+		actions[#actions + 1] = { "Create new - Folder", "create", 2 }
+	end
+
 	local labels = {}
 	for i, action in ipairs(actions) do
 		labels[i] = action[1]
 	end
-	local pos = { "center", w = 42, h = #labels + 2 }
+	local pos = { "center", w = 42, h = math.min(#labels + 2, 18) }
 	local x, y = tonumber(job.args.x or job.args[2]), tonumber(job.args.y or job.args[3])
 	if x and y then
 		pos[1], pos.x, pos.y = "top-left", x, y
@@ -285,7 +324,15 @@ function M:context_menu(job, kind)
 	local choice = ya.pick { title = title, items = labels, pos = pos, dismiss_on_outside_click = true }
 	if choice then
 		local action = actions[choice]
-		if action[2] == "edit-place" then
+		if action[2] == "decompress" then
+			for _, path in ipairs(action[3]) do
+				require("extract"):extract(Url(path), true, true)
+			end
+		elseif action[2] == "compress" then
+			self:compress(action[3], job.scope, action[4], action[5])
+		elseif action[2] == "create" then
+			require("directory"):new(job.scope, action[3])
+		elseif action[2] == "edit-place" then
 			self:edit_place(action[3], action[4], job.scope)
 		elseif action[2] == "paste-folder" then
 			self:paste(job, false, action[3])
@@ -727,15 +774,19 @@ local function password(scope)
 	return first
 end
 
-function M:zip(scope, encrypted)
-	local path = hovered()
-	if not path then
+function M:compress(paths, scope, format, encrypted)
+	if #paths == 0 then
 		return
 	end
-
-	local source = Url(path)
-	if not source.spec.is_regular then
-		return notify("ZIP creation requires a local file or folder.")
+	local source = Url(paths[1])
+	local parent = source.parent
+	local names = {}
+	for _, path in ipairs(paths) do
+		local url = Url(path)
+		if not url.spec.is_regular or not url.name or url.parent ~= parent then
+			return notify("Select local items in the same folder to compress them together.")
+		end
+		names[#names + 1] = "./" .. url.name
 	end
 
 	local secret = encrypted and password(scope)
@@ -743,48 +794,60 @@ function M:zip(scope, encrypted)
 		return
 	end
 
-	local parent = source.parent
-	local tmp, err = fs.unique_dir(parent:join(".molune-zip"))
+	local tmp, err = fs.unique_dir(parent:join(".molune-archive"))
 	if not tmp then
 		return notify(err)
 	end
 
-	local archive = tmp:join("archive.zip")
-	local args = { "a", "-tzip", "-spd", "-bso0" }
-	if secret then
-		args[#args + 1] = "-mem=AES256"
-		args[#args + 1] = "-p"
+	local archive = tmp:join("archive." .. format)
+	local output, wait_err
+	if not encrypted then
+		local args = format == "tar.gz" and { "-czf", tostring(archive.path) }
+			or { "-cf", tostring(archive.path), "--format", "zip" }
+		output, wait_err = Command(format == "tar.gz" and "tar" or "bsdtar")
+			:cwd(tostring(parent.path))
+			:arg(args)
+			:arg({ "--", table.unpack(names) })
+			:output()
 	end
-	args[#args + 1] = "--"
-	args[#args + 1] = tostring(archive.path)
-	args[#args + 1] = tostring(source.path)
-
-	local child, spawn_err = require("archive").spawn_7z(args, secret and Command.PIPED or Command.NULL)
-	if not child then
-		fs.remove_dir_all(tmp)
-		return notify("Could not start 7zz or 7z: " .. tostring(spawn_err))
-	end
-
-	local sent, send_err = true, nil
-	if secret then
-		sent, send_err = child:write_all(secret .. "\n" .. secret .. "\n")
-		if sent then
-			sent, send_err = child:flush()
+	if (not output or not output.status.success) and format == "zip" then
+		if output then
+			fs.remove_file(archive)
 		end
-		if not sent then
-			child:start_kill()
+		local args = { "a", "-tzip", "-spd", "-bso0" }
+		if secret then
+			args[#args + 1] = "-mem=AES256"
+			args[#args + 1] = "-p"
 		end
+		args[#args + 1] = "--"
+		args[#args + 1] = tostring(archive.path)
+		for _, name in ipairs(names) do
+			args[#args + 1] = name
+		end
+		local child, err =
+			require("archive").spawn_7z(args, secret and Command.PIPED or Command.NULL, tostring(parent.path))
+		if not child then
+			fs.remove_dir_all(tmp)
+			return notify("Install 7-Zip (7zz or 7z) for ZIP compression: " .. tostring(err))
+		end
+		if secret then
+			local sent = child:write_all(secret .. "\n" .. secret .. "\n")
+			if not sent or not child:flush() then
+				child:start_kill()
+			end
+			ya.drop(child:take_stdin())
+		end
+		output, wait_err = child:wait_with_output()
 	end
-
-	local output, wait_err = child:wait_with_output()
-	if not sent or not output or not output.status.success then
+	if not output or not output.status.success then
 		fs.remove_dir_all(tmp)
-		return notify(send_err or wait_err or "7-Zip could not create the archive.")
+		return notify(wait_err or (output and output.stderr) or "Could not create the archive.")
 	end
 
 	local dest
 	do
-		local file <close>, reserve_err = fs.unique_file(parent:join(source.name .. ".zip"))
+		local file <close>, reserve_err =
+			fs.unique_file(parent:join((#paths == 1 and source.name or parent.name or "Archive") .. "." .. format))
 		if not file then
 			fs.remove_dir_all(tmp)
 			return notify(reserve_err)

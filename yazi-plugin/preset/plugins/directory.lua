@@ -14,13 +14,11 @@ local entries = ya.sync(function(_, directory)
 	return rows
 end)
 
-local function notify(title, content, level)
-	ya.notify { title = title, content = content, level = level, timeout = 4 }
-end
+local function notify(title, content, level) ya.notify { title = title, content = content, level = level, timeout = 4 } end
 
-function M:new(scope)
+function M:new(scope, kind)
 	local directory = cwd()
-	local kind = ya.pick { title = "Create new", items = { "File", "Folder" }, pos = { "center", w = 32, h = 4 } }
+	kind = kind or ya.pick { title = "Create new", items = { "File", "Folder" }, pos = { "center", w = 32, h = 4 } }
 	if not kind then
 		return
 	end
