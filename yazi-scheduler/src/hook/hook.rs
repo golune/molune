@@ -6,7 +6,7 @@ use yazi_dds::Pump;
 use yazi_fs::ok_or_not_found;
 use yazi_vfs::engine;
 
-use crate::{Ongoing, TaskOp, TaskOps, TasksProxy, fetch::{Fetch, FetchOutFetch}, file::{FileOutCopy, FileOutDelete, FileOutDownload, FileOutHardlink, FileOutLink, FileOutMove, FileOutTrash, FileOutUpload}, hook::{HookIn, HookInDelete, HookInDownload, HookInFetch, HookInOutCopy, HookInOutHardlink, HookInOutLink, HookInOutMove, HookInPreload, HookInTrash, HookInUpload}, preload::{Preload, PreloadOut}};
+use crate::{Ongoing, Progress, TaskOp, TaskOps, TaskProg, TasksProxy, fetch::{Fetch, FetchOutFetch}, file::{FileOutCopy, FileOutDelete, FileOutDownload, FileOutHardlink, FileOutLink, FileOutMove, FileOutTrash, FileOutUpload}, hook::{HookIn, HookInDelete, HookInDownload, HookInFetch, HookInOutCopy, HookInOutHardlink, HookInOutLink, HookInOutMove, HookInPreload, HookInTrash, HookInUpload}, preload::{Preload, PreloadOut}};
 
 pub(crate) struct Hook {
 	ops:     TaskOps,
@@ -33,9 +33,23 @@ impl Hook {
 		}
 	}
 
+	fn destination(&self, id: yazi_shared::id::Id, to: &yazi_shared::url::UrlBuf) {
+		let mut ongoing = self.ongoing.lock();
+		let Some(task) = ongoing.get_mut(id).filter(|task| !task.is_canceled()) else { return };
+		let committed = match task.prog {
+			TaskProg::FileCopy(p) => p.cooked() && p.succeeded_files > 0,
+			TaskProg::FileMove(p) => p.cooked() && p.succeeded_files > 0,
+			_ => false,
+		};
+		if committed {
+			task.handle.set_destination(to);
+		}
+	}
+
 	// --- File
 	pub(crate) async fn copy(&self, task: HookInOutCopy) {
 		if self.ongoing.lock().intact(task.id) {
+			self.destination(task.id, &task.to);
 			TasksProxy::update_succeed(task.id, [&task.to], true);
 			Pump::push_duplicate(task.from, task.to);
 		}
@@ -51,6 +65,9 @@ impl Hook {
 		let result =
 			if task.clean { ok_or_not_found(engine::remove_dir_clean(&task.from).await) } else { Ok(()) };
 
+		if result.is_ok() {
+			self.destination(task.id, &task.to);
+		}
 		TasksProxy::update_succeed(task.id, [&task.to, &task.from], true);
 		Pump::push_move(task.from, task.to);
 

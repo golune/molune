@@ -130,6 +130,7 @@ The flake exposes a wrapped `molune` package with optional runtime tools and a s
 | **Shift+M / Shift+Alt+M** | Stage and confirm a local move, or enter and review a destination path. |
 | **Shift+N / (+)** | Choose File or Folder, then enter the new item’s name. |
 | **Shift+F** | Find a file or folder by name in the current directory. |
+| **g U** | Undo the last eligible single-file rename on Linux in this session. |
 | **F2 / F6 / Shift+L** | Rename, select a sort order, or change the listing view. |
 | **Delete / Shift+D** | Move to Trash or permanently delete, respectively. |
 | **Shift+Z / Shift+Alt+Z** | Create a ZIP or enter and confirm a password for AES-256 encryption. |
@@ -189,7 +190,7 @@ Open **Trash** from Places to restore files to their original location. Right-cl
 
 ### Devices
 
-The **Devices** section shows removable volumes where the platform supplies partition information. Open a mounted volume by clicking its name. On Linux with UDisks2, click an unmounted volume to mount it, or right-click a mounted volume to unmount it. Use the **Devices** heading when the sidebar is too short to show every volume. The system manages mount permissions and reports busy volumes.
+The **Devices** section shows removable volumes where the platform supplies partition information. Open a mounted volume by clicking its name. On Linux with UDisks2, click an unmounted volume to mount it and open its mount point, or right-click a mounted volume to unmount it. Use the **Devices** heading when the sidebar is too short to show every volume. The system manages mount permissions and reports busy volumes. Molune yields the terminal while UDisks2 runs so the system can request authorization.
 
 ### Network
 

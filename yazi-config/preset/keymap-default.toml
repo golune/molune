@@ -23,6 +23,7 @@ keymap = [
 	{ on = "<Down>", run = 'plugin --mode=sync molune "move down"', desc = "Move down" },
 
 	{ on = [ "g", "g" ], run = "arrow top", desc = "Go to top" },
+	{ on = [ "g", "U" ], run = "undo_rename", desc = "Undo last eligible local rename" },
 	{ on = "G",          run = "arrow bot", desc = "Go to bottom" },
 	{ on = "<Home>",     run = "arrow top", desc = "Go to top" },
 	{ on = "<End>",      run = "arrow bot", desc = "Go to bottom" },

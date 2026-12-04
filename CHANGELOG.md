@@ -2,8 +2,51 @@
 
 ## Molune development
 
-- Added editable Places, terminal drag selection, transfer conflict review, startup profiles, preview controls and JSON status.
-- Reduced startup work for optional features and deferred fallback watcher and virtual report workers until needed.
+### Added
+
+- Added Linux session undo for eligible single-file renames with identity checks and atomic no-overwrite restoration.
+
+- Introduced Molune as a terminal file manager with an icon grid, compact and detailed listings, a Places sidebar, clickable breadcrumbs, view and sort pickers, and a searchable shortcut panel.
+- Added an optional animated startup splash with a moving trail, image protocol detection, and a text fallback.
+- Added palette-aware rectangle selection in the grid and list views. Ctrl-drag adds items, Escape cancels the rectangle, and Enter supports keyboard-only selection.
+- Added mouse and keyboard controls for pinning, unpinning, labeling, and reordering Places. Saved edits layer over configured pins. Recent local folders can be enabled as a bounded, session-only list.
+- Added a Devices section for removable volumes and Linux mount and unmount actions through UDisks2. Added an optional Network section for saved SFTP locations, host-key verification, and file copies in both directions.
+- Added a File or Folder picker through **(+)** or **Shift+N**, followed by a name prompt. **Shift+F** searches the current directory with the built-in matcher or optional fzf ranking in the background.
+- Added clipboard image saving with a filename prompt and explicit confirmation before replacing an existing file.
+- Added file and background context menus for copy, cut, paste, rename, inspect, copy path, Trash, and permanent deletion. Added SHA-256 and SHA-512 checksum inspection and copying.
+- Added staged moves through **Shift+M** and path entry with destination review through **Shift+Alt+M**. Paste and staged moves now offer Skip, Keep Both, Replace eligible local regular files, or Cancel when destinations conflict.
+- Added Trash browsing and restoration, ZIP extraction, ZIP creation, and AES-256 encrypted ZIP creation with password confirmation.
+- Added an opt-in Argon2id session lock, an **F12** binding, and `mo lock-hash` for creating a password verifier.
+- Added named startup profiles, per-directory view, visibility, and sorting rules, and preview controls for source size, MIME types, decoder concurrency, and speculative media preloading.
+- Added `mo status` to report the current directory, selection, and active and failed task counts as versioned JSON.
+- Added a user-local Neovim and LazyVim installer, a separate `:Molune` command and health check, project-root navigation, and in-editor file selection. The adapter can coexist with `:Yazi`.
+
+### Changed
+
+- Packaged the file manager as `molune` and the companion CLI as `mo`. Moved settings into Molune’s own configuration directory under `molune.toml`, with fallback to the legacy filename there.
+- Made hidden files visible by default and styled the file manager around the terminal palette with font-based file icons. Added mnemonic bindings for common file actions.
+- Made Enter select on the first press and act on the focused entry on the next. Left and Up move to the parent from the first grid item. Escape dismisses active input and modes first.
+- Added configurable focus following the mouse, horizontal scrolling, diagonal trackpad handling when the terminal reports both axes, and mouse hover and click feedback in menus and confirmation dialogs.
+- Made permanent-delete prompts configurable globally and per folder. Context-menu Trash and permanent-delete actions ask for confirmation.
+- Updated release installation instructions and packaging for Arch, Nix, and distribution artifacts. Packaged the Molune desktop launcher and icon where applicable.
+- Updated GitHub checks for the Molune branch, added a Linux terminal regression step, and switched release and cache workflows to Molune settings. Removed inherited upstream-specific issue and PR automation.
+- Expanded the README and contributor documentation, preserved upstream attribution, and added [PHILOSOPHY.md](PHILOSOPHY.md), [SECURITY.md](SECURITY.md), and [LATER.md](LATER.md). The deferred work covers an undo journal and resumable transfers.
+
+### Fixed
+
+- Refresh Linux volumes on demand and open a USB volume at its verified mount point after UDisks2 mounts it.
+- Check the scheduler’s resolved copy destination before committing a staged replacement.
+
+- Restored the Molune application logo on the startup splash and kept the wide banner in the README. Redrew the entire splash wordmark each frame and used a compact form in narrow terminals.
+- Made outside left-click dismiss a context menu without activating the control underneath. Kept alphanumeric input inside filename and search prompts and let Escape cancel typing.
+- Prevented failed operations, including clipboard and filesystem errors, from lingering in the active task count. Kept failure details available and added retry for eligible single-file copy failures without overwriting the destination.
+- Kept existing files intact when name creation collides or a reviewed replacement changes before commit. Preserved the source on failed moves and made skipped staged items available to retry.
+
+### Improved
+
+- Switched the default build to the system allocator, bounded cached directory entries and task logs, and replaced idle task polling with activity-driven progress updates.
+- Deferred loading bundled plugin sources, preview caches and workers, fallback filesystem watchers, and virtual report processing until needed. Reduced redundant theme loading and work during inactive drag-and-drop rendering.
+- Bounded speculative media preloads to nearby entries by default and limited concurrent built-in image decoding. The measured development-build photo workload used about 11% less peak RSS, with text workloads within 0.4 MiB of baseline. See the [performance comparison](README.md#performance).
 
 ## Inherited Yazi changelog
 

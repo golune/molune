@@ -480,7 +480,7 @@ function M:replace_file(source, target, cut, scope, reviewed)
 
 	local staged = staging:join("content")
 	local task = ya.task("copy", { from = ya.clone(from), to = ya.clone(staged), scope = scope }):spawn()
-	if not task() then
+	if not task() or task.destination ~= staged then
 		fs.remove_dir_all(staging)
 		return notify("Copy failed. The original file was preserved.")
 	elseif not unchanged(from, src) or not unchanged(to, dest) then

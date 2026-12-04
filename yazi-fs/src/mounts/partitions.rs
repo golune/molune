@@ -58,6 +58,9 @@ impl Partitions {
 		.await?
 	}
 
+	#[cfg(target_os = "linux")]
+	pub async fn snapshot() -> anyhow::Result<Self> { tokio::task::spawn_blocking(Self::all).await? }
+
 	#[cfg(unix)]
 	fn by_dev(&self, dev: u64) -> Option<&Partition> { self.iter().find(|p| p.rdev == Some(dev)) }
 

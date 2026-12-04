@@ -148,6 +148,7 @@ impl<'a> Executor<'a> {
 		on!(remove_do);
 		on!(create);
 		on!(rename);
+		on!(undo_rename);
 		on!(copy);
 		on!(shell);
 		on!(hidden);

@@ -1,8 +1,8 @@
 use std::{borrow::Cow, fmt::Write, str::FromStr};
 
+use mlua::{BorrowedBytes, ExternalError, Function, IntoLua, IntoLuaMulti, Lua, LuaString, Table, Value};
 use sha2::{Digest, Sha256, Sha512};
 use tokio::io::AsyncReadExt;
-use mlua::{BorrowedBytes, ExternalError, Function, IntoLua, IntoLuaMulti, Lua, LuaString, Table, Value};
 use yazi_binding::{Composer, ComposerGet};
 use yazi_config::Pattern;
 use yazi_fs::{engine::{Attrs, DirReader, FileBuilder, FileHolder}, file::File, files::Files, mounts::PARTITIONS, stat::Stat};
@@ -227,13 +227,33 @@ fn op(lua: &Lua) -> mlua::Result<Function> {
 }
 
 fn partitions(lua: &Lua) -> mlua::Result<Function> {
-	lua.create_async_function(|lua, ()| async move {
-		if let Err(e) = yazi_fs::mounts::Partitions::ensure().await {
+	lua.create_async_function(|lua, fresh: bool| async move {
+		#[cfg(target_os = "linux")]
+		let snapshot = if fresh {
+			match yazi_fs::mounts::Partitions::snapshot().await {
+				Ok(snapshot) => Some(snapshot),
+				Err(e) => return Ok(Err(Error::from(e))),
+			}
+		} else {
+			None
+		};
+		#[cfg(not(target_os = "linux"))]
+		let snapshot: Option<yazi_fs::mounts::Partitions> = {
+			let _ = fresh;
+			None
+		};
+
+		if snapshot.is_none()
+			&& let Err(e) = yazi_fs::mounts::Partitions::ensure().await
+		{
 			return Ok(Err(Error::from(e)));
 		}
 
-		PARTITIONS
-			.read()
+		let cached = snapshot.is_none().then(|| PARTITIONS.read());
+		snapshot
+			.as_ref()
+			.or(cached.as_deref())
+			.expect("partition source")
 			.iter()
 			.filter(|&p| !p.systemic())
 			.map(|p| {
@@ -245,6 +265,7 @@ fn partitions(lua: &Lua) -> mlua::Result<Function> {
 					("capacity", p.capacity.into_lua(&lua)?),
 					("external", p.external.into_lua(&lua)?),
 					("removable", p.removable.into_lua(&lua)?),
+					("has_partitions", p.has_partitions.into_lua(&lua)?),
 				])
 			})
 			.collect::<mlua::Result<Vec<Table>>>()

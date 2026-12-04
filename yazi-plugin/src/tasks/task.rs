@@ -17,6 +17,7 @@ impl Deref for Task {
 impl UserData for Task {
 	fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
 		fields.add_field_method_get("id", |_, me| Ok(me.id));
+		fields.add_field_method_get("destination", |_, me| Ok(me.0.destination().cloned()));
 	}
 
 	fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {

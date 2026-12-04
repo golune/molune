@@ -72,7 +72,31 @@ impl Rename {
 		let _permit = WATCHER.acquire().await.unwrap();
 
 		let overwritten = engine::casefold(&new).await;
-		let mut renamed = engine::rename(&old, &new).await?;
+		#[cfg(target_os = "linux")]
+		let journal_entry = if let Err(e) = &overwritten
+			&& e.kind() == std::io::ErrorKind::NotFound
+			&& old.physical().is_regular()
+			&& new.physical().is_regular()
+			&& let (Some(from), Some(to)) = (old.physical().as_local(), new.physical().as_local())
+		{
+			yazi_fs::RenameUndo::rename(from, to).await?
+		} else {
+			None
+		};
+
+		let mut renamed = {
+			#[cfg(target_os = "linux")]
+			let already_renamed = journal_entry.is_some();
+			#[cfg(not(target_os = "linux"))]
+			let already_renamed = false;
+
+			if already_renamed { new.clone() } else { engine::rename(&old, &new).await? }
+		};
+
+		#[cfg(target_os = "linux")]
+		if let Some(entry) = journal_entry.filter(yazi_fs::RenameUndo::recordable) {
+			super::UndoRename::record(entry);
+		}
 
 		if let Ok(u) = overwritten
 			&& u != new

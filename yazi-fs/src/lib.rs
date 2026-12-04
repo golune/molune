@@ -4,6 +4,9 @@ yazi_macro::mod_pub!(stat casefold copier remover file files mounts mover path e
 
 yazi_macro::mod_flat!(auth cwd entries filter fns hash normalizer sorter sorting stage url xdg);
 
+#[cfg(target_os = "linux")]
+yazi_macro::mod_flat!(rename_undo);
+
 pub fn init() {
 	CWD.init(<_>::default());
 

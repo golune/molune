@@ -168,7 +168,11 @@ function Places:click(event, up)
 	if self._devices and device == 0 then
 		return ya.emit("plugin", { "locations", "devices" })
 	elseif self._devices and device > 0 and device <= self._device_rows then
-		return ya.emit("plugin", { "locations", event.is_right and "manage" or "device", Places.devices[device].source })
+		return ya.emit("plugin", {
+			"locations",
+			{ action = event.is_right and "manage" or "device", source = Places.devices[device].source },
+			scope = rt.scope(),
+		})
 	elseif row < 1 or row > self._pinned_rows then
 		return
 	end

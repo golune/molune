@@ -4,15 +4,15 @@ local function notify(title, content, level)
 	ya.notify { title = title, content = ui.printable(content), level = level or "info", timeout = 5 }
 end
 
-local function devices()
-	local partitions, err = fs.partitions()
+local function devices(fresh)
+	local partitions, err = fs.partitions(fresh)
 	if not partitions then
 		return nil, err
 	end
 
 	local rows = {}
 	for _, part in ipairs(partitions) do
-		if part.external or part.removable then
+		if (part.external or part.removable) and (part.dst or not part.has_partitions) then
 			local label = part.label and part.label ~= "" and part.label or part.src
 			rows[#rows + 1] = { name = label, source = part.src, path = part.dst }
 		end
@@ -56,6 +56,7 @@ function M:setup()
 	end
 
 	ps.sub("mount", refresh)
+	refresh()
 end
 
 local function open(path, scope)
@@ -79,21 +80,37 @@ local function device_action(dev, action, scope)
 		return notify("Devices", "Use the system to mount or unmount this volume.", "warn")
 	end
 
-	local command = dev.path and "unmount" or "mount"
-	local output, err = Command("udisksctl"):arg({ command, "--block-device", dev.source }):output()
+	local mounting = action ~= "unmount"
+	local command = mounting and "mount" or "unmount"
+	local permit = ui.hide()
+	local output, err =
+		Command("udisksctl"):arg({ command, "--block-device", dev.source }):stdin(Command.INHERIT):output()
+	permit:drop()
+
 	if not output then
 		return notify("Devices", "Mount and unmount require UDisks2: " .. tostring(err), "error")
 	elseif not output.status.success then
-		return notify("Devices", output.stderr:gsub("%s+$", ""), "error")
-	elseif command == "mount" then
-		notify("Device mounted", "Open " .. dev.name .. " from Devices.")
-	else
-		notify("Device unmounted", dev.name)
+		local message = output.stderr:gsub("%s+$", "")
+		return notify("Devices", message ~= "" and message or ("Could not " .. command .. " " .. dev.name), "error")
 	end
+
+	local rows, scan_err = devices(true)
+	if rows then
+		update(rows)
+	end
+	if not mounting then
+		return notify("Device unmounted", dev.name)
+	end
+	for _, row in ipairs(rows or {}) do
+		if row.source == dev.source and row.path then
+			return open(row.path, scope)
+		end
+	end
+	notify("Device mounted", tostring(scan_err or "The mount point is not visible in this session."), "warn")
 end
 
 function M:entry(job)
-	local action = job.args[1]
+	local action = job.args.action or job.args[1]
 	if action == "network" then
 		if not rt.mgr.show_network then
 			return notify("Network", "Set show_network = true under [mgr] to show saved locations.")
@@ -119,7 +136,7 @@ function M:entry(job)
 			open("sftp://" .. ya.percent_encode(names[index], { "query" }) .. "//", job.scope)
 		end
 	elseif rt.mgr.show_devices then
-		local rows, err = devices()
+		local rows, err = devices(true)
 		if not rows then
 			return notify("Devices", tostring(err), "error")
 		elseif #rows == 0 then
@@ -135,11 +152,15 @@ function M:entry(job)
 			if index then
 				device_action(rows[index], "open", job.scope)
 			end
-		else
+		elseif action == "device" or action == "manage" then
+			local source = job.args.source or job.args[2]
+			if not source then
+				return notify("Devices", "No device was specified.", "warn")
+			end
 			for _, dev in ipairs(rows) do
-				if dev.source == job.args[2] then
+				if dev.source == source then
 					local selected = action ~= "manage" and 1
-						or pick(ui.printable(dev.name), dev.path and { "Open", "Unmount" } or { "Mount" })
+						or pick(ui.printable(dev.name), dev.path and { "Open", "Unmount" } or { "Mount and open" })
 					if selected then
 						device_action(dev, selected == 1 and "open" or "unmount", job.scope)
 					end

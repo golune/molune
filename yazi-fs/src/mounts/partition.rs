@@ -2,15 +2,16 @@ use std::{ffi::OsString, path::PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct Partition {
-	pub src:         OsString,
-	pub dst:         Option<PathBuf>,
+	pub src:            OsString,
+	pub dst:            Option<PathBuf>,
 	#[cfg(unix)]
-	pub(crate) rdev: Option<u64>,
-	pub label:       Option<OsString>,
-	pub fstype:      Option<OsString>,
-	pub capacity:    u64,
-	pub external:    Option<bool>,
-	pub removable:   Option<bool>,
+	pub(crate) rdev:    Option<u64>,
+	pub label:          Option<OsString>,
+	pub fstype:         Option<OsString>,
+	pub capacity:       u64,
+	pub external:       Option<bool>,
+	pub removable:      Option<bool>,
+	pub has_partitions: bool,
 }
 
 impl Partition {

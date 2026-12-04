@@ -49,6 +49,7 @@ yazi_macro::mod_flat!(
 	tab_switch
 	toggle
 	toggle_all
+	undo_rename
 	unyank
 	update_files
 	update_mimes

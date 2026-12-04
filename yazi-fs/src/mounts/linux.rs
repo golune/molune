@@ -94,6 +94,14 @@ impl Partitions {
 		let mut mounts = Self::mounts().context("Parsing /proc/mounts")?;
 		let mut partitions = Self::partitions().context("Parsing /proc/partitions")?;
 
+		for mount in mounts.iter_mut().filter(|mount| mount.dev_name(true).is_some()) {
+			if let Ok(path) = fs::canonicalize(&mount.src)
+				&& path.starts_with("/dev")
+			{
+				mount.src = path.into_os_string();
+			}
+		}
+
 		mounts.iter().filter_map(|p| p.dev_name(true)).for_each(|s| _ = partitions.remove(s));
 		mounts.extend(partitions.into_iter().map(Partition::new));
 		mounts.sort_unstable_by(|a, b| natsort(a.src.as_bytes(), b.src.as_bytes(), false));
@@ -108,17 +116,26 @@ impl Partitions {
 			if let Ok(meta) = fs::metadata(&mount.src) {
 				mount.rdev = Some(meta.rdev() as _);
 				mount.label = labels.get(&(meta.dev(), meta.ino())).cloned();
-				mount.external = mount.dev_name(true).and_then(|name| {
-					fs::canonicalize(std::path::Path::new("/sys/class/block").join(name))
-						.ok()
-						.map(|path| path.components().any(|part| {
-							let bytes = part.as_os_str().as_bytes();
-							bytes.strip_prefix(b"usb").is_some_and(|suffix| {
-								suffix.first().is_some_and(u8::is_ascii_digit)
-							})
-						}))
-				});
 				mount.removable = mount.dev_name(false).and_then(|s| removable.get(s).copied()).flatten();
+				if let Some(name) = mount.dev_name(true)
+					&& let Ok(path) = fs::canonicalize(std::path::Path::new("/sys/class/block").join(name))
+				{
+					mount.external = Some(path.components().any(|part| {
+						part
+							.as_os_str()
+							.as_bytes()
+							.strip_prefix(b"usb")
+							.is_some_and(|suffix| suffix.first().is_some_and(u8::is_ascii_digit))
+					}));
+					if mount.dst.is_none()
+						&& (mount.external == Some(true) || mount.removable == Some(true))
+						&& !path.join("partition").exists()
+						&& let Ok(entries) = fs::read_dir(path)
+					{
+						mount.has_partitions =
+							entries.flatten().any(|entry| entry.path().join("partition").is_file());
+					}
+				}
 			}
 		}
 
