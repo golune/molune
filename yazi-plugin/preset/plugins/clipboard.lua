@@ -35,9 +35,7 @@ end
 
 local image_mimes = { "image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/tiff" }
 
-function M.manager_mimes()
-	return { "text/uri-list", table.unpack(image_mimes) }
-end
+function M.manager_mimes() return { "text/uri-list", table.unpack(image_mimes) } end
 
 function M.receive_image(data)
 	for _, mime in ipairs(image_mimes) do
@@ -55,8 +53,8 @@ function M.paste_image(cwd, scope)
 		providers[#providers + 1] = { "wl-paste", { "--list-types" }, { "--no-newline", "--type" } }
 	end
 	if os.getenv("DISPLAY") then
-		providers[#providers + 1] = { "xclip", { "-selection", "clipboard", "-o", "-t", "TARGETS" },
-			{ "-selection", "clipboard", "-o", "-t" } }
+		providers[#providers + 1] =
+			{ "xclip", { "-selection", "clipboard", "-o", "-t", "TARGETS" }, { "-selection", "clipboard", "-o", "-t" } }
 	end
 
 	for _, provider in ipairs(providers) do
@@ -107,8 +105,12 @@ function M.save_image(cwd, scope, mime, data, prompt)
 		if event ~= 1 then
 			return
 		elseif name == "" or name == "." or name == ".." or name:find("[/\\%z]") or fs.safename(name) ~= name then
-			ya.notify { title = "Paste image", content = "Enter a filename without directory separators.",
-				level = "warn", timeout = 4 }
+			ya.notify {
+				title = "Paste image",
+				content = "Enter a filename without directory separators.",
+				level = "warn",
+				timeout = 4,
+			}
 			return
 		end
 		if not name:match("%.[^.]+$") then
@@ -123,11 +125,7 @@ function M.save_image(cwd, scope, mime, data, prompt)
 			if not info.is_file or info.is_link then
 				return image_error("Only an existing regular file can be overwritten.")
 			end
-			if not ya.confirm {
-				title = ui.Line("Are you sure you want to overwrite this file?"),
-				body = ui.Text(ui.printable(tostring(target))):wrap(ui.Wrap.YES),
-				pos = { "center", w = 68, h = 7 },
-			} then
+			if not require("overwrite").review("Clipboard image", tostring(target), { len = #data }, info) then
 				return
 			end
 			existing = info
@@ -168,8 +166,13 @@ function M.save_image(cwd, scope, mime, data, prompt)
 
 	if ok and stage then
 		local current = fs.lstat(target)
-		if current and current.is_file and not current.is_link and current.ino == existing.ino
-			and current.dev == existing.dev and current:hash(true) == existing:hash(true)
+		if
+			current
+			and current.is_file
+			and not current.is_link
+			and current.ino == existing.ino
+			and current.dev == existing.dev
+			and current:hash(true) == existing:hash(true)
 		then
 			local replaced
 			replaced, err = fs.rename(dest, target)

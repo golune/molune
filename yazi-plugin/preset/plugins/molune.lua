@@ -494,14 +494,7 @@ function M:replace_file(source, target, cut, scope, reviewed)
 		return notify("The source and destination are the same file.")
 	end
 
-	if
-		not reviewed
-		and not ya.confirm {
-			title = ui.Line("Are you sure you want to overwrite this file?"),
-			body = ui.Text(ui.printable(target) .. "\n\nReplace it with " .. ui.printable(source)):wrap(ui.Wrap.YES),
-			pos = { "center", w = 68, h = 10 },
-		}
-	then
+	if not reviewed and not require("overwrite").review(source, target, src, dest) then
 		return
 	end
 
