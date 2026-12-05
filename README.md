@@ -33,7 +33,7 @@ Your terminal. Your colours. Your aesthetic.
 
 <details>
 <summary>Molune preview & ram usage</summary>
-assets/molune-showcase-1.mp4
+[![Watch Molune's demonstration](assets/preview.png)](https://files.catbox.moe/a6wtp4.mp4)
 </details>
 
 ## A different approach to file management
