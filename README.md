@@ -33,7 +33,9 @@ Your terminal. Your colours. Your aesthetic.
 
 <details>
 <summary>Molune preview & ram usage</summary>
+  
 [Watch the demonstration](https://files.catbox.moe/a6wtp4.mp4)
+
 </details>
 
 ## A different approach to file management
