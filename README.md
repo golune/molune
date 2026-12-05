@@ -347,9 +347,12 @@ Run the installer from the checkout.
 
 The installer looks for an executable `molune` and `mo` pair in `~/.local/bin`, then `/usr/bin`, then the current directory. The script installs a user-local adapter that launches those executables in place. It is based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) and detects a typical LazyVim setup. Pass `--lazyvim` to generate a lazy.nvim spec or `--native` to use Neovim’s built-in package loader. Both modes honor `NVIM_APPNAME` and the XDG config and data paths.
 
+- `:Molune` opens a mouse-enabled right split at 35% of the current editor window’s width. Use `:Molune!` for standalone file actions inside the split, including executing files and opening them with Molune’s configured openers. Press Ctrl+\, then Ctrl+N to leave terminal input mode and use Neovim’s window commands. Image rendering depends on the embedded terminal, and Molune’s own tmux Split action is available in standalone sessions.
+- Molune takes over local directory browsing by default. Use `nvim .`, `:edit /path/to/dir`, or `:Explore`. Set `open_for_directories = false` in the adapter options to keep netrw. For a customized LazyVim spec, use `lazy = false` and remove the `cmd = "Molune"` trigger so the adapter loads at startup.
 - Use `:Molune` at the current file, `:Molune cwd` at Neovim’s working directory, or **`<leader>fm`** with the generated LazyVim spec.
 - **Project Root** in Places points to the nearest Git root or Neovim’s working directory.
 - Inside Neovim, **Enter** opens a folder or returns a file. Select several files with **Space** and use **Enter** to return the selection.
+- Run `./scripts/install-nvim.sh --update` to refresh the managed adapter and keep your customized LazyVim spec. Restart Neovim after updating.
 - Run `:checkhealth molune` to check the installation. The adapter and upstream `:Yazi` can coexist. Set `EDITOR=nvim` to open text files from the standalone app.
 
 </details>

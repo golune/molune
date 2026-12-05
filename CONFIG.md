@@ -312,7 +312,16 @@ Use `init.lua` for executable configuration, such as initializing a plugin with 
 
 `package.toml` holds `[plugin].deps` and `[flavor].deps`. Each dependency record has required `use` (the package identifier accepted by `mo pkg add`) and optional `rev` and `hash` (resolved revision and integrity metadata maintained by the package manager). Use `mo pkg --help` for add, list, install, upgrade and delete commands. Packages use the same config directory as Molune.
 
-The [Nix wrapper](nix/molune.nix) accepts `settings` (TOML data under `molune`, `theme` and `keymap`, with `yazi` as a fallback for `molune`), `plugins` and `flavors` (name-to-path mappings), `initLua` (startup file) and `runtimeDeps` (function transforming the list of optional runtime packages). A generated wrapper can set `MOLUNE_CONFIG_HOME` to its configuration directory in the Nix store. The [Neovim installer](scripts/install-nvim.sh) looks for an executable `molune` and `mo` pair in `~/.local/bin`, then `/usr/bin`, then the current directory. It accepts `--native` or `--lazyvim`, auto-detects when omitted, and honors `NVIM_APPNAME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. The LazyVim spec passes its `opts` to the adapter. The adapter keeps the installed plugin’s inherited setup options, enables mouse support and disables cycling open buffers with Tab by default.
+The [Nix wrapper](nix/molune.nix) accepts `settings` (TOML data under `molune`, `theme` and `keymap`, with `yazi` as a fallback for `molune`), `plugins` and `flavors` (name-to-path mappings), `initLua` (startup file) and `runtimeDeps` (function transforming the list of optional runtime packages). A generated wrapper can set `MOLUNE_CONFIG_HOME` to its configuration directory in the Nix store. The [Neovim installer](scripts/install-nvim.sh) looks for an executable `molune` and `mo` pair in `~/.local/bin`, then `/usr/bin`, then the current directory. It accepts `--native` or `--lazyvim`, auto-detects when omitted, and honors `NVIM_APPNAME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. The LazyVim spec passes its `opts` to the adapter. The adapter keeps the installed plugin’s inherited setup options. It enables terminal mouse forwarding and gives Molune priority over overlapping editor mappings for F1, Ctrl+O, Ctrl+S, Ctrl+T and Tab. Use `--update` to refresh an installed managed adapter while preserving a customized LazyVim spec. For explorer replacement in a customized LazyVim spec, set `lazy = false` and remove `cmd = "Molune"` to load the adapter at startup.
+
+| Neovim adapter option | Default | Meaning |
+| --- | --- | --- |
+| `open_for_directories` | `true` | Open local directory buffers in Molune, including those reached through netrw’s `:Explore`. Set `false` to leave directory browsing to netrw. |
+| `split_width` | `0.35` | Fraction of the current editor window’s width, greater than zero and less than one. Set `false` to use the inherited floating window. |
+| `split_side` | `"right"` | Place the split on the `"right"` or `"left"`. |
+| `enable_mouse_support` | `true` | Enable Neovim terminal mouse forwarding while Molune has focus and restore the previous mouse setting on leave. |
+| `native_mode` | `false` | Run without the editor file chooser, so Open uses Molune’s actions and openers. `:Molune!` sets this for one launch. |
+| `config_home` | Omitted | Absolute Molune config directory override. |
 
 ## Environment and launch options
 
