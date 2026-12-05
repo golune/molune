@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 app=${NVIM_APPNAME:-nvim}
 config=${XDG_CONFIG_HOME:-$HOME/.config}/$app
 data=${XDG_DATA_HOME:-$HOME/.local/share}/$app
@@ -38,8 +37,17 @@ if [[ -L "$dest" ]] || [[ -e "$dest" && ! -f "$dest/.molune-managed" ]]; then
 	exit 1
 fi
 
-build_dir=$repo/target
-(cd "$repo" && cargo build --locked --release --target-dir "$build_dir" -p yazi-fm -p yazi-cli --bin molune --bin mo)
+molune_bin=
+for dir in "$HOME/.local/bin" /usr/bin "$PWD"; do
+	if [[ -f "$dir/molune" && -x "$dir/molune" && -f "$dir/mo" && -x "$dir/mo" ]]; then
+		molune_bin=$dir
+		break
+	fi
+done
+if [[ -z "$molune_bin" ]]; then
+	printf 'No executable molune and mo pair found in %s, /usr/bin, or %s.\n' "$HOME/.local/bin" "$PWD" >&2
+	exit 1
+fi
 
 mkdir -p -- "$(dirname -- "$dest")"
 stage=$(mktemp -d "$(dirname -- "$dest")/.molune-install.XXXXXX")
@@ -66,20 +74,20 @@ cp "$upstream/LICENSE" "$plugin/LICENSE"
 cp -R "$upstream/lua/yazi" "$plugin/lua/molune"
 cp "$upstream/lua/yazi.lua" "$plugin/lua/molune.lua"
 cp "$upstream/plugin/yazi.lua" "$plugin/plugin/molune.lua"
-install "$build_dir/release/molune" "$plugin/bin/molune"
-install "$build_dir/release/mo" "$plugin/bin/mo.bin"
-cat > "$plugin/bin/mo" <<'WRAPPER'
-#!/bin/sh
-MOLUNE_PROFILE=1 exec "$(dirname -- "$0")/mo.bin" "$@"
-WRAPPER
-chmod +x "$plugin/bin/mo"
-
-python3 - "$plugin" <<'PY'
+python3 - "$plugin" "$molune_bin" <<'PY'
 import re
+import shlex
 import sys
 from pathlib import Path
 
 root = Path(sys.argv[1])
+installed_bin = Path(sys.argv[2])
+for name in ("molune", "mo"):
+    launcher = root / "bin" / name
+    profile = "MOLUNE_PROFILE=1 " if name == "mo" else ""
+    launcher.write_text(f'#!/bin/sh\n{profile}exec {shlex.quote(str(installed_bin / name))} "$@"\n')
+    launcher.chmod(0o755)
+
 for path in root.rglob('*.lua'):
     source = path.read_text()
     source = re.sub(r'(["\'])yazi(?=[.\'"])', r'\1molune', source)

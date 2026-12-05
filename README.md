@@ -345,7 +345,7 @@ Run the installer from the checkout.
 ./scripts/install-nvim.sh
 ```
 
-It builds the release binaries and installs a user-local adapter based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) and detects a typical LazyVim setup. Pass `--lazyvim` to generate a lazy.nvim spec or `--native` to use Neovim’s built-in package loader. Both modes honor `NVIM_APPNAME` and the XDG config and data paths.
+The installer looks for an executable `molune` and `mo` pair in `~/.local/bin`, then `/usr/bin`, then the current directory. The script installs a user-local adapter that launches those executables in place. It is based on [yazi.nvim](https://github.com/mikavilpas/yazi.nvim) and detects a typical LazyVim setup. Pass `--lazyvim` to generate a lazy.nvim spec or `--native` to use Neovim’s built-in package loader. Both modes honor `NVIM_APPNAME` and the XDG config and data paths.
 
 - Use `:Molune` at the current file, `:Molune cwd` at Neovim’s working directory, or **`<leader>fm`** with the generated LazyVim spec.
 - **Project Root** in Places points to the nearest Git root or Neovim’s working directory.
