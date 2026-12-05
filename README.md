@@ -31,6 +31,11 @@ Your terminal. Your colours. Your aesthetic.
 
 </details>
 
+<details>
+<summary>Molune preview & ram usage</summary>
+assets/molune-showcase-1.mp4
+</details>
+
 ## A different approach to file management
 
 Molune bridges terminal-first and desktop-first file management. Navigate with your keyboard, your mouse, or both. Its icon grid, clickable breadcrumbs and Places sidebar provide a familiar layout without imposing a separate colour scheme on your desktop.
