@@ -38,31 +38,35 @@ end
 function Current:grid()
 	local area, columns = self._area, self._columns
 	local files = self._folder.files
-	if #files == 0 then
+	local count = #files
+	if count == 0 then
 		return self:empty()
 	end
 
 	local start, limit = self:grid_page()
-	local width, elements = area.w // columns, {}
-	for i = 0, math.min(limit, #files - start) - 1 do
+	local width, x, y = area.w // columns, area.x, area.y
+	local max, elements = width - 2, {}
+	local hover_style = th.indicator.current
+	local marker_symbol = th.mgr.marker_symbol
+	for i = 0, math.min(limit, count - start) - 1 do
 		local file = files[start + i + 1]
-		local tile = ui.Rect { x = area.x + i % columns * width, y = area.y + i // columns * 3, w = width, h = 2 }
+		local tile = ui.Rect { x = x + i % columns * width, y = y + i // columns * 3, w = width, h = 2 }
+		local hovered = file.is_hovered
 		local mark = Marker:style(file)
-		local name = ui.truncate(ui.printable(file.name), { max = width - 2 })
-		local icon = th.icon:match(file, { hovered = file.is_hovered })
+		local name = ui.truncate(ui.printable(file.name), { max = max })
+		local icon = th.icon:match(file, { hovered = hovered })
 		local glyph = icon and icon.text or (file.stat.is_dir and "󰉋" or "󰈙")
-		local span = ui.Span(ui.truncate(glyph, { max = width - 2 }))
-		if icon and not file.is_hovered then
-			span:style(icon.style)
+		local label = ui.truncate(glyph, { max = max })
+		if icon and not hovered then
+			label = ui.Span(label):style(icon.style)
 		end
 
-		if file.is_hovered then
-			elements[#elements + 1] = ui.Fill(tile):style(th.indicator.current)
+		if hovered then
+			elements[#elements + 1] = ui.Fill(tile):style(hover_style)
 		end
-		elements[#elements + 1] = ui.Line(span):area(tile { h = 1 }):align(ui.Align.CENTER)
-		elements[#elements + 1] = ui.Line(name):area(tile { y = tile.y + 1, h = 1 }):align(ui.Align.CENTER)
+		elements[#elements + 1] = ui.Text { label, name }:area(tile):align(ui.Align.CENTER)
 		if mark then
-			elements[#elements + 1] = ui.Bar(ui.Edge.LEFT):area(tile):style(mark):symbol(th.mgr.marker_symbol)
+			elements[#elements + 1] = ui.Bar(ui.Edge.LEFT):area(tile):style(mark):symbol(marker_symbol)
 		end
 	end
 	self:draw_marquee(elements)

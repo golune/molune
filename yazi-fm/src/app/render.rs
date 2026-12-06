@@ -34,8 +34,10 @@ impl App {
 		let guard = SyncGuard::enter();
 		let collision = ADAPTOR.collision.replace(false);
 		let preview_rect = LAYOUT.get().preview;
+		let keep_base =
+			self.core.tasks.summary.active_tasks() > 0 || !self.core.notify.messages.is_empty();
 		Self::scope(&mut self.core, term, |core, term| {
-			term.draw(|f| {
+			term.draw(keep_base, |f| {
 				f.render_widget(Root::new(core), f.area());
 				if self.need_render == /* force */ 3 {
 					Self::render_forcibly(f.buffer_mut());

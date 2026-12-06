@@ -18,7 +18,7 @@ pub struct Raterm {
 	inner:       Terminal<RatermBackend<TtyWriter<'static>>>,
 	_stream:     EventStream,
 	forwarder:   JoinHandle<()>,
-	last_area:   Rect,
+	last_area:   Option<Rect>,
 	last_buffer: Buffer,
 }
 
@@ -131,16 +131,21 @@ impl Raterm {
 	}
 
 	pub fn draw_transient(&mut self, f: impl FnOnce(&mut Frame)) -> io::Result<()> {
-		self.last_area = Rect::ZERO;
+		self.last_area = None;
+		self.last_buffer = Buffer::default();
 		self.inner.draw(f).map(drop)
 	}
 
-	pub fn draw(&mut self, f: impl FnOnce(&mut Frame)) -> io::Result<()> {
+	pub fn draw(&mut self, keep_base: bool, f: impl FnOnce(&mut Frame)) -> io::Result<()> {
 		let last = self.inner.draw(f)?;
 
-		self.last_area = last.area;
-		self.last_buffer.area = last.buffer.area;
-		self.last_buffer.content.clone_from(&last.buffer.content);
+		if keep_base {
+			self.last_area = Some(last.area);
+			self.last_buffer.area = last.buffer.area;
+			self.last_buffer.content.clone_from(&last.buffer.content);
+		} else if self.last_area.take().is_some() {
+			self.last_buffer = Buffer::default();
+		}
 		Ok(())
 	}
 
@@ -164,6 +169,8 @@ impl Raterm {
 	}
 
 	pub fn can_partial(&mut self) -> bool {
-		self.inner.autoresize().is_ok() && self.last_area == self.inner.get_frame().area()
+		self.last_area.is_some_and(|area| {
+			self.inner.autoresize().is_ok() && area == self.inner.get_frame().area()
+		})
 	}
 }

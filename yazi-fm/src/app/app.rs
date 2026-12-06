@@ -13,6 +13,8 @@ use yazi_tui::Raterm;
 
 use crate::Dispatcher;
 
+const MAX_EVENTS_PER_BATCH: usize = 64;
+
 pub(crate) struct App {
 	pub(crate) core: Core,
 	pub(crate) lock: super::Lock,
@@ -76,17 +78,17 @@ impl App {
 			return Ok(false);
 		};
 
-		loop {
-			let next = rx.try_recv().ok();
-			let moved = |event: &Event| {
-				matches!(event, Event::Term(TermEvent::Mouse(MouseEvent { kind: MouseEventKind::Moved, .. })))
-			};
-			if !moved(&event) || !next.as_ref().is_some_and(moved) {
+		let moved = |event: &Event| {
+			matches!(event, Event::Term(TermEvent::Mouse(MouseEvent { kind: MouseEventKind::Moved, .. })))
+		};
+		for _ in 1..MAX_EVENTS_PER_BATCH {
+			let Ok(next) = rx.try_recv() else { break };
+			if !moved(&event) || !moved(&next) {
 				self.dispatch(event)?;
 			}
-			let Some(next) = next else { break };
 			event = next;
 		}
+		self.dispatch(event)?;
 
 		Ok(true)
 	}
