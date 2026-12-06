@@ -7,7 +7,7 @@ use yazi_macro::succ;
 use yazi_parser::mgr::OpenDoForm;
 use yazi_proxy::{PickProxy, TasksProxy};
 use yazi_scheduler::process::ShellOpt;
-use yazi_shared::{data::Data, url::UrlBuf};
+use yazi_shared::{data::Data, pool::Symbol, url::UrlBuf};
 use yazi_shim::indexmap::IndexSet;
 
 use crate::Actor;
@@ -23,11 +23,10 @@ impl Actor for OpenDo {
 		let targets: Vec<_> = opt
 			.targets
 			.into_iter()
-			.map(|file| {
-				let mime = cx.mgr.mimetype.get(&file.url).unwrap_or_default();
-				(file, mime)
+			.filter_map(|file| {
+				let mime = opt.mimes.get(&file.url).or_else(|| cx.mgr.mimetype.owned(&file.url))?;
+				(!mime.is_empty()).then_some((file, mime))
 			})
-			.filter(|(_, m)| !m.is_empty())
 			.collect();
 
 		if targets.is_empty() {
@@ -54,10 +53,10 @@ impl Actor for OpenDo {
 }
 
 impl OpenDo {
-	fn match_and_open(cwd: UrlBuf, targets: Vec<(File, &str)>) -> Result<()> {
+	fn match_and_open(cwd: UrlBuf, targets: Vec<(File, Symbol<str>)>) -> Result<()> {
 		let mut openers: HashMap<_, Files> = Default::default();
 		for (file, mime) in targets {
-			if let Some(open) = YAZI.open.matches(&file, mime)
+			if let Some(open) = YAZI.open.matches(&file, mime.as_ref())
 				&& let Some(opener) = YAZI.opener.first(&open)
 			{
 				openers.entry(opener).or_default().push(file);

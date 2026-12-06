@@ -7,7 +7,7 @@ use yazi_fs::files::Files;
 use yazi_macro::succ;
 use yazi_parser::mgr::OpenForm;
 use yazi_proxy::MgrProxy;
-use yazi_shared::{data::Data, scope::ScopeLike};
+use yazi_shared::{data::Data, scope::ScopeLike, url::AsUrl};
 use yazi_vfs::engine;
 
 use crate::{Actor, act, mgr::Quit};
@@ -51,6 +51,7 @@ impl Actor for Open {
 			.map(|(i, _)| i)
 			.collect();
 
+		let mimes = cx.mgr.mimetype.hold(opt.targets.iter().map(AsUrl::as_url));
 		let cwd = opt.cwd.unwrap_or_else(|| cx.cwd().clone());
 		let scope = cx.tab().to_scope();
 		let scheduler = cx.tasks.scheduler.clone();
@@ -73,7 +74,7 @@ impl Actor for Open {
 			}
 
 			if !all.is_empty() && scheduler.fetch_mimetype(part, &scope).await {
-				MgrProxy::open_do(OpenDoOpt { cwd, targets: all, interactive: opt.interactive });
+				MgrProxy::open_do(OpenDoOpt { cwd, targets: all, mimes, interactive: opt.interactive });
 			}
 		});
 		succ!();

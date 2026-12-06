@@ -2,6 +2,8 @@ use yazi_fs::files::Files;
 use yazi_macro::impl_data_any;
 use yazi_shared::{event::{ActionCow, FromAction}, url::UrlBuf};
 
+use super::MimetypeHold;
+
 // --- OpenOpt
 #[derive(Clone, Debug)]
 pub struct OpenOpt {
@@ -29,6 +31,7 @@ impl<C> FromAction<C> for OpenOpt {
 pub struct OpenDoOpt {
 	pub cwd:         UrlBuf,
 	pub targets:     Files,
+	pub mimes:       MimetypeHold,
 	pub interactive: bool,
 }
 

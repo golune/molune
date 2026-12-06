@@ -25,14 +25,14 @@ impl Deref for Open {
 }
 
 impl Open {
-	pub fn match_common(&self, targets: &[(File, &str)]) -> IndexSet<CompactString> {
+	pub fn match_common(&self, targets: &[(File, impl AsRef<str>)]) -> IndexSet<CompactString> {
 		let mut targets = targets.iter();
 		let Some((file, mime)) = targets.next() else { return Default::default() };
-		let Some(first) = self.matches(file, mime) else { return Default::default() };
+		let Some(first) = self.matches(file, mime.as_ref()) else { return Default::default() };
 
 		let mut common: IndexSet<_> = first.r#use.iter().cloned().collect();
 		for (file, mime) in targets {
-			let Some(rule) = self.matches(file, mime) else { return Default::default() };
+			let Some(rule) = self.matches(file, mime.as_ref()) else { return Default::default() };
 
 			common.retain(|name| rule.r#use.contains(name));
 			if common.is_empty() {

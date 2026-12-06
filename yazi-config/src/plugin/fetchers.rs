@@ -36,7 +36,7 @@ impl Fetchers {
 		let mut tasks: [Files; MAX_FETCHERS as usize] = Default::default();
 
 		for file in files {
-			let found = FetcherMatcher::new(&fetchers, &file, "").find(|f| f.group == "mime");
+			let found = FetcherMatcher::new(&fetchers, &file, "").find(|f| f.is_mime());
 			if let Some(fetcher) = found {
 				tasks[fetcher.idx as usize].push(file);
 			} else {

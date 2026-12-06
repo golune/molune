@@ -13,8 +13,15 @@ impl Tasks {
 
 		for f in paged {
 			let hash = FileSig(f).hash_u64();
-			for g in FetcherMatcher::new(&fetchers, f, mimetype.get(&f.url).unwrap_or_default()) {
-				if loaded.get_or_insert_mut(hash, Loaded::default).mark(g.idx, g.rev) {
+			let mime = mimetype.get(&f.url);
+			for g in FetcherMatcher::new(&fetchers, f, mime.unwrap_or_default()) {
+				let entry = loaded.get_or_insert_mut(hash, Loaded::default);
+				let scheduled = if mime.is_none() && g.is_mime() {
+					entry.mark_missing_mime(g.idx, g.rev, mimetype.epoch())
+				} else {
+					entry.mark(g.idx, g.rev)
+				};
+				if scheduled {
 					let (targets, hashes) = &mut tasks[g.idx as usize];
 					targets.push(f.clone());
 					hashes.push(hash);

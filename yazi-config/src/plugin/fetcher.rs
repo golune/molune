@@ -22,6 +22,10 @@ pub struct Fetcher {
 	pub(crate) group: CompactString,
 }
 
+impl Fetcher {
+	pub fn is_mime(&self) -> bool { self.group == "mime" }
+}
+
 impl Deref for Fetcher {
 	type Target = Cmd;
 
