@@ -122,6 +122,15 @@ nix profile install github:golune/molune/molune
 
 The flake exposes a wrapped `molune` package with optional runtime tools and a smaller `molune-unwrapped` package for custom setups.
 
+### Nushell completions
+
+Import the completion modules from the checkout or release archive. They use the installed `molune` and `mo` executables to generate candidates.
+
+```nu
+use /path/to/completions/molune.nu
+use /path/to/completions/mo.nu
+```
+
 ### Optional tools
 
 | Tool | Enables |
@@ -246,6 +255,8 @@ user = "alex"
 # key_file = "/home/alex/.ssh/id_ed25519"
 # host_key = "SHA256:the-verified-server-key-fingerprint"
 ```
+
+Drag-and-drop can also stream files through a terminal that supports the drag-and-drop protocol, including when Molune is running over SSH. Copy and Paste remain available from the keyboard.
 
 Molune can use your SSH agent. It checks a configured host-key fingerprint or your OpenSSH `known_hosts` file. Verify the host key through a trusted channel before saving it. Open Network, choose the connection, and use the same copy/paste and task UI as for local files. A remote directory such as `sftp://workbench//srv/shared` can also be added to `pinned_folders`. SFTP is the first supported network workflow in Places. SMB discovery and a peer-to-peer sharing service are outside the current feature set.
 
